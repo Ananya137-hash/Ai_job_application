@@ -1,0 +1,21 @@
+# Environments & Secrets
+.env
+.env.*
+Backend/.env
+Frontend/.env.local
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+venv/
+.venv/
+env/
+
+# Node / React
+Frontend/node_modules/
+Frontend/dist/
+
+# IDE / Editor
+.vscode/
+.idea/
