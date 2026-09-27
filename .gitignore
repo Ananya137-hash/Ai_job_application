@@ -3,6 +3,8 @@
 .env.*
 Backend/.env
 Frontend/.env.local
+client_secret*.json
+*.json.secret
 
 # Python
 __pycache__/
