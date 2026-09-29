@@ -4,8 +4,20 @@ import { AuthProvider } from './context/AuthContext'
 import { ProtectedRoute, PublicOnlyRoute } from './middleware/authMiddleware'
 import SignIn from './pages/SignIn'
 import SignUp from './pages/SignUp'
-import Dashboard from './pages/Dashboard'
 import AuthCallback from './pages/AuthCallback'
+import LandingPage from './pages/LandingPage'
+
+// Layout & Dashboard Pages
+import DashboardLayout from './components/layout/DashboardLayout'
+import Overview from './pages/dashboard/Overview'
+import Jobs from './pages/dashboard/Jobs'
+import Resume from './pages/dashboard/Resume'
+import Profile from './pages/dashboard/Profile'
+import Applications from './pages/dashboard/Applications'
+import SavedJobs from './pages/dashboard/SavedJobs'
+import AppliedJobs from './pages/dashboard/AppliedJobs'
+import Billing from './pages/dashboard/Billing'
+import Settings from './pages/dashboard/Settings'
 
 export default function App() {
   return (
@@ -33,28 +45,48 @@ export default function App() {
           {/* Google OAuth Callback Handler */}
           <Route path="/auth/callback" element={<AuthCallback />} />
 
-          {/* Protected Routes (Guarded by Route Middleware) */}
+          {/* Protected Dashboard Routes (Guarded by Route Middleware + Collapsible Sidebar Layout) */}
           <Route
             path="/dashboard"
             element={
               <ProtectedRoute>
-                <Dashboard />
+                <DashboardLayout />
               </ProtectedRoute>
             }
-          />
+          >
+            {/* Simplified Dashboard Home */}
+            <Route index element={<Overview />} />
 
-          {/* Default entry point: Root redirects to dashboard (which redirects to /signin if unauthenticated) */}
-          <Route
-            path="/"
-            element={
-              <ProtectedRoute>
-                <Dashboard />
-              </ProtectedRoute>
-            }
-          />
+            {/* Main Navigation Routes */}
+            <Route path="jobs" element={<Jobs />} />
+            <Route path="resume" element={<Resume />} />
+            <Route path="profile" element={<Profile />} />
+
+            {/* Application Status (Saved Jobs & Applied Jobs) */}
+            <Route path="applications" element={<Applications />} />
+            <Route path="applications/saved" element={<SavedJobs />} />
+            <Route path="applications/applied" element={<AppliedJobs />} />
+
+            {/* Footer Options */}
+            <Route path="billing" element={<Billing />} />
+            <Route path="settings" element={<Settings />} />
+
+            {/* Catch-all within dashboard */}
+            <Route path="*" element={<Navigate to="/dashboard" replace />} />
+          </Route>
+
+          {/* Convenient direct aliases */}
+          <Route path="/jobs" element={<Navigate to="/dashboard/jobs" replace />} />
+          <Route path="/resume" element={<Navigate to="/dashboard/resume" replace />} />
+          <Route path="/profile" element={<Navigate to="/dashboard/profile" replace />} />
+          <Route path="/applications" element={<Navigate to="/dashboard/applications/saved" replace />} />
+          <Route path="/billing" element={<Navigate to="/dashboard/billing" replace />} />
+
+          {/* Default entry point: Root showcases the portal features & landing experience */}
+          <Route path="/" element={<LandingPage />} />
 
           {/* Catch-all fallback */}
-          <Route path="*" element={<Navigate to="/dashboard" replace />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </AuthProvider>
     </BrowserRouter>
