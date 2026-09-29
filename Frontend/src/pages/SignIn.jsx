@@ -155,6 +155,9 @@ export default function SignIn() {
 
             {/* Title & Subtitle */}
             <div className="mb-6">
+              <Link to="/" className="inline-flex items-center gap-1.5 text-xs text-slate-400 hover:text-indigo-300 mb-3 transition-colors">
+                ← Back to Portal Overview
+              </Link>
               <h2 className="text-2xl font-bold tracking-tight text-white">Welcome back</h2>
               <p className="text-xs sm:text-sm text-slate-400 mt-1">
                 Enter your credentials to access your job applications dashboard.
