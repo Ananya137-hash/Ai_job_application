@@ -47,20 +47,19 @@ export default function LandingPage() {
     let timer
     if (simRunning) {
       timer = setInterval(() => {
-        setSimProgress((prev) => {
-          if (prev >= 100) {
-            setSimRunning(false)
-            return 100
-          }
-          const next = prev + 5
-          const calculatedStep = Math.min(4, Math.floor((next / 100) * 5))
-          setSimStep(calculatedStep)
-          return next
-        })
+        setSimProgress((prev) => Math.min(100, prev + 5))
       }, 150)
     }
     return () => clearInterval(timer)
   }, [simRunning])
+
+  useEffect(() => {
+    const calculatedStep = Math.min(4, Math.floor((simProgress / 100) * 5))
+    setSimStep(calculatedStep)
+    if (simProgress >= 100) {
+      setSimRunning(false)
+    }
+  }, [simProgress])
 
   const restartSimulation = () => {
     setSimProgress(10)
@@ -265,8 +264,16 @@ export default function LandingPage() {
             </div>
 
             {/* Feature Tabs Selector */}
-            <div className="flex items-center gap-1.5 p-1 rounded-xl bg-slate-950/60 border border-slate-800 text-xs">
+            <div
+              role="tablist"
+              aria-label="Interactive Demo Switcher"
+              className="flex items-center gap-1.5 p-1 rounded-xl bg-slate-950/60 border border-slate-800 text-xs"
+            >
               <button
+                role="tab"
+                id="tab-agent"
+                aria-selected={activeTab === 'agent'}
+                aria-controls="panel-agent"
                 onClick={() => setActiveTab('agent')}
                 className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer flex items-center gap-1.5 ${
                   activeTab === 'agent'
@@ -278,6 +285,10 @@ export default function LandingPage() {
                 <span>Auto-Apply Agent</span>
               </button>
               <button
+                role="tab"
+                id="tab-ats"
+                aria-selected={activeTab === 'ats'}
+                aria-controls="panel-ats"
                 onClick={() => setActiveTab('ats')}
                 className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer flex items-center gap-1.5 ${
                   activeTab === 'ats'
@@ -289,6 +300,10 @@ export default function LandingPage() {
                 <span>ATS Match Radar</span>
               </button>
               <button
+                role="tab"
+                id="tab-kanban"
+                aria-selected={activeTab === 'kanban'}
+                aria-controls="panel-kanban"
                 onClick={() => setActiveTab('kanban')}
                 className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer flex items-center gap-1.5 ${
                   activeTab === 'kanban'
@@ -307,7 +322,12 @@ export default function LandingPage() {
             
             {/* TAB 1: AUTO-APPLY AGENT SIMULATION */}
             {activeTab === 'agent' && (
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+              <div
+                id="panel-agent"
+                role="tabpanel"
+                aria-labelledby="tab-agent"
+                className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center"
+              >
                 
                 {/* Left side: Simulated Live Browser Form */}
                 <div className="lg:col-span-7 bg-slate-950/80 rounded-2xl border border-slate-800/90 p-5 sm:p-6 shadow-inner relative">
@@ -456,7 +476,12 @@ export default function LandingPage() {
 
             {/* TAB 2: ATS MATCH RADAR DEMO */}
             {activeTab === 'ats' && (
-              <div className="space-y-4">
+              <div
+                id="panel-ats"
+                role="tabpanel"
+                aria-labelledby="tab-ats"
+                className="space-y-4"
+              >
                 <div className="flex items-center justify-between pb-3 border-b border-slate-800 text-xs text-slate-400">
                   <span>Matched 42 jobs based on your synced profile</span>
                   <span className="text-indigo-400 font-medium">Auto-Ranked by ATS Algorithm</span>
@@ -505,7 +530,12 @@ export default function LandingPage() {
 
             {/* TAB 3: VISUAL KANBAN DEMO */}
             {activeTab === 'kanban' && (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <div
+                id="panel-kanban"
+                role="tabpanel"
+                aria-labelledby="tab-kanban"
+                className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"
+              >
                 {[
                   {
                     title: 'Wishlist / Saved',

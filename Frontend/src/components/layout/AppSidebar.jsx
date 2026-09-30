@@ -583,7 +583,7 @@ export default function AppSidebar() {
         {/* USER PROFILE INFO & SIGN OUT */}
         <div
           className={`pt-2 border-t border-slate-800/60 flex items-center ${
-            isCollapsed ? 'justify-center' : 'justify-between gap-2'
+            isCollapsed ? 'flex-col gap-2 justify-center' : 'justify-between gap-2'
           }`}
         >
           <div className="flex items-center gap-2.5 min-w-0">
@@ -611,14 +611,30 @@ export default function AppSidebar() {
             )}
           </div>
 
-          {!isCollapsed && (
+          {!isCollapsed ? (
             <button
               onClick={() => signOut()}
               title="Sign out"
+              aria-label="Sign out"
               className="p-1.5 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-slate-800/80 transition-colors cursor-pointer shrink-0"
             >
               <LogOut className="w-3.5 h-3.5" />
             </button>
+          ) : (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <button
+                  onClick={() => signOut()}
+                  aria-label="Sign out"
+                  className="p-1.5 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-slate-800/80 transition-colors cursor-pointer shrink-0"
+                >
+                  <LogOut className="w-3.5 h-3.5" />
+                </button>
+              </TooltipTrigger>
+              <TooltipContent side="right" className="bg-slate-900 border-slate-800 text-xs text-white">
+                Sign out
+              </TooltipContent>
+            </Tooltip>
           )}
         </div>
       </SidebarFooter>

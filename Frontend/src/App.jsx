@@ -1,6 +1,7 @@
 import React from 'react'
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { AuthProvider } from './context/AuthContext'
+import { Toaster } from 'sonner'
 import { ProtectedRoute, PublicOnlyRoute } from './middleware/authMiddleware'
 import SignIn from './pages/SignIn'
 import SignUp from './pages/SignUp'
@@ -23,6 +24,7 @@ export default function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
+        <Toaster position="top-right" richColors theme="dark" closeButton />
         <Routes>
           {/* Public Authentication Routes (Guarded so logged-in users bypass them) */}
           <Route
