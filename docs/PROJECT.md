@@ -1,0 +1,64 @@
+# AI Job Application Agent (AppliBot) - About the Project
+
+## Project Overview
+AppliBot AI is a Full-Stack AI-powered SaaS application designed to automate and streamline the entire job application workflow for job seekers, from resume uploading to tracking application statuses. By leveraging AI and automated browser actions, it significantly reduces the manual effort required in finding and applying for jobs.
+
+## Problem Statement
+Job hunting is extremely tedious and time-consuming—especially for freshers (recent graduates with no experience). Users waste hours every day:
+- Manually searching multiple job platforms (LinkedIn, Indeed, Naukri, Glassdoor,and so on).
+- Filling the same information repeatedly on application forms.
+- Losing track of which jobs they've applied to.
+- Not knowing if their resume/profile is complete enough.
+- Missing relevant job postings because they can't monitor all platforms.
+
+## Goal
+Build a comprehensive system that automates the job application workflow. The user should be able to:
+1. Upload their resume (PDF/DOCX) and/or connect LinkedIn.
+2. Have AI extract and structure their profile data.
+3. Get notified of missing/incomplete profile details.
+4. Let AI search for matching jobs across multiple platforms automatically.
+5. Choose to auto-apply (AI fills forms) or manually apply.
+6. Track every application's status in a visual dashboard (Kanban-style).
+
+## Target User
+- **Primary Persona:** A recent graduate / fresher with little to no professional experience.
+- They need to apply to 30-50+ jobs per week.
+- They may not know about advanced job boards or application strategies.
+- They want to save time and improve their success rate.
+- They want to stay in control (decide which jobs to apply to).
+
+## Value Proposition
+- **Time Savings:** Saves 10+ hours/week on job searching and applications.
+- **Smart Matching:** AI finds highly relevant jobs using profile matching.
+- **Profile Validation:** Validates profile completeness before auto-applying.
+- **Real-Time Tracking:** Never lose status of any application with an intuitive dashboard.
+- **User Control:** Users choose preferences, review matches, and decide how to apply.
+
+## Tech Stack Summary
+- **Frontend:** React (JavaScript) + Vite + Tailwind CSS v4 + shadcn/ui + Lucide Icons + Recharts
+- **Backend:** Python + FastAPI (lightweight, async, ideal for AI tasks)
+- **Database & Auth:** Supabase (PostgreSQL + Authentication + Blob Storage for resumes)
+- **Job Discovery:** JSearch API (via RapidAPI) or brave api  — aggregates LinkedIn, Indeed, Glassdoor, ZipRecruiter
+- **AI/LLM:** OpenAI / Claude — for resume parsing, profile extraction, cover letter generation
+- **Browser Automation:** Browserbase — cloud headless browser for auto-applying to jobs
+- **Version Control:** Git + GitHub
+
+## What's In Scope
+- Resume upload and automated profile data extraction via AI.
+- Automated missing profile data notifications.
+- suggest jobs from different platforms based on user preffered roles
+- Automated job search across multiple platforms using JSearch API.
+- Form auto-filling capability via headless browser automation (Browserbase).
+- Visual Kanban-style dashboard for application status tracking.
+- User preference management for job matching and application control.
+
+## What's NOT In Scope
+- Payment/billing integration (Stripe) — not building actual subscription billing.
+- Automated interview scheduling or mock interviews.
+- Mobile app (native iOS/Android) — this is a web-only SaaS.
+- Multi-user team collaboration features.
+- Admin dashboard for managing multiple users.
+- Real-time chat or messaging system.
+- LinkedIn data scraping (official OAuth only).
+- Building a custom search engine crawler.
+- Supporting non-English job markets in MVP.
