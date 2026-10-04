@@ -122,7 +122,7 @@ export default function LandingPage() {
               <Sparkles className="w-5 h-5" />
             </div>
             <div>
-              <span className="font-bold text-white text-base tracking-tight">JobHunter AI</span>
+              <span className="font-bold text-white text-base tracking-tight">AppliBot AI</span>
               <span className="hidden sm:inline-block ml-2 text-[10px] font-semibold tracking-wider uppercase px-2 py-0.5 rounded-full bg-indigo-500/10 border border-indigo-500/20 text-indigo-400">
                 Portal
               </span>
@@ -259,7 +259,7 @@ export default function LandingPage() {
               <span className="w-3 h-3 rounded-full bg-amber-500/80 inline-block" />
               <span className="w-3 h-3 rounded-full bg-emerald-500/80 inline-block" />
               <span className="ml-3 text-xs text-slate-500 font-mono hidden sm:inline-block">
-                jobhunter-agent://browser-session/active
+                applibot-agent://browser-session/active
               </span>
             </div>
 
@@ -1040,9 +1040,9 @@ export default function LandingPage() {
             <div className="w-7 h-7 rounded-xl bg-gradient-to-tr from-indigo-600 to-violet-500 flex items-center justify-center text-white shadow-sm">
               <Sparkles className="w-3.5 h-3.5" />
             </div>
-            <span className="font-bold text-white text-xs sm:text-sm">JobHunter AI</span>
+            <span className="font-bold text-white text-xs sm:text-sm">AppliBot AI</span>
             <span className="text-slate-700">|</span>
-            <span>© {new Date().getFullYear()} JobHunter AI. All rights reserved.</span>
+            <span>© {new Date().getFullYear()} AppliBot AI. All rights reserved.</span>
           </div>
 
           <div className="flex items-center gap-5">

@@ -8,17 +8,17 @@ import SignUp from './pages/SignUp'
 import AuthCallback from './pages/AuthCallback'
 import LandingPage from './pages/LandingPage'
 
-// Layout & Dashboard Pages
+// Dashboard Layout & Blank Sub-pages
 import DashboardLayout from './components/layout/DashboardLayout'
-import Overview from './pages/dashboard/Overview'
-import Jobs from './pages/dashboard/Jobs'
-import Resume from './pages/dashboard/Resume'
-import Profile from './pages/dashboard/Profile'
-import Applications from './pages/dashboard/Applications'
-import SavedJobs from './pages/dashboard/SavedJobs'
-import AppliedJobs from './pages/dashboard/AppliedJobs'
-import Billing from './pages/dashboard/Billing'
-import Settings from './pages/dashboard/Settings'
+import HomePage from './pages/dashboard/HomePage'
+import ProfilePage from './pages/dashboard/ProfilePage'
+import JobsPage from './pages/dashboard/JobsPage'
+import ResumePage from './pages/dashboard/ResumePage'
+import ApplicationStatusPage from './pages/dashboard/ApplicationStatusPage'
+import SavedJobsPage from './pages/dashboard/SavedJobsPage'
+import AppliedJobsPage from './pages/dashboard/AppliedJobsPage'
+import BillingCreditsPage from './pages/dashboard/BillingCreditsPage'
+import ProfileSettingsPage from './pages/dashboard/ProfileSettingsPage'
 
 export default function App() {
   return (
@@ -26,7 +26,7 @@ export default function App() {
       <AuthProvider>
         <Toaster position="top-right" richColors theme="dark" closeButton />
         <Routes>
-          {/* Public Authentication Routes (Guarded so logged-in users bypass them) */}
+          {/* Public Authentication Routes */}
           <Route
             path="/signin"
             element={
@@ -47,7 +47,7 @@ export default function App() {
           {/* Google OAuth Callback Handler */}
           <Route path="/auth/callback" element={<AuthCallback />} />
 
-          {/* Protected Dashboard Routes (Guarded by Route Middleware + Collapsible Sidebar Layout) */}
+          {/* Protected Dashboard Layout with Collapsible Sidebar & Blank Pages */}
           <Route
             path="/dashboard"
             element={
@@ -56,38 +56,41 @@ export default function App() {
               </ProtectedRoute>
             }
           >
-            {/* Simplified Dashboard Home */}
-            <Route index element={<Overview />} />
+            {/* 1. Home Page */}
+            <Route index element={<HomePage />} />
 
-            {/* Main Navigation Routes */}
-            <Route path="jobs" element={<Jobs />} />
-            <Route path="resume" element={<Resume />} />
-            <Route path="profile" element={<Profile />} />
+            {/* 2. Profile */}
+            <Route path="profile" element={<ProfilePage />} />
 
-            {/* Application Status (Saved Jobs & Applied Jobs) */}
-            <Route path="applications" element={<Applications />} />
-            <Route path="applications/saved" element={<SavedJobs />} />
-            <Route path="applications/applied" element={<AppliedJobs />} />
+            {/* 3. Jobs */}
+            <Route path="jobs" element={<JobsPage />} />
 
-            {/* Footer Options */}
-            <Route path="billing" element={<Billing />} />
-            <Route path="settings" element={<Settings />} />
+            {/* 4. Resume */}
+            <Route path="resume" element={<ResumePage />} />
 
-            {/* Catch-all within dashboard */}
-            <Route path="*" element={<Navigate to="/dashboard" replace />} />
+            {/* 5. Application Status (applied/saved jobs) */}
+            <Route path="applications" element={<ApplicationStatusPage />} />
+            <Route path="applications/saved" element={<SavedJobsPage />} />
+            <Route path="applications/applied" element={<AppliedJobsPage />} />
+
+            {/* 6. Footer section pages: Billing / Credits & Profile Settings */}
+            <Route path="billing" element={<BillingCreditsPage />} />
+            <Route path="settings" element={<ProfileSettingsPage />} />
           </Route>
 
-          {/* Convenient direct aliases */}
+          {/* Direct Top-Level Aliases for Smooth Navigation */}
+          <Route path="/home" element={<Navigate to="/dashboard" replace />} />
           <Route path="/jobs" element={<Navigate to="/dashboard/jobs" replace />} />
           <Route path="/resume" element={<Navigate to="/dashboard/resume" replace />} />
           <Route path="/profile" element={<Navigate to="/dashboard/profile" replace />} />
-          <Route path="/applications" element={<Navigate to="/dashboard/applications/saved" replace />} />
+          <Route path="/applications" element={<Navigate to="/dashboard/applications" replace />} />
           <Route path="/billing" element={<Navigate to="/dashboard/billing" replace />} />
+          <Route path="/settings" element={<Navigate to="/dashboard/settings" replace />} />
 
-          {/* Default entry point: Root showcases the portal features & landing experience */}
+          {/* Public Landing / Hero Page */}
           <Route path="/" element={<LandingPage />} />
 
-          {/* Catch-all fallback */}
+          {/* Catch-all Fallback */}
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </AuthProvider>

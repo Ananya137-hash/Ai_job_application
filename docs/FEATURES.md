@@ -47,7 +47,12 @@ This document strictly defines the definitive feature list for the AI Job Applic
 ## ### FEATURE 5: Dashboard Layout
 - [ ] Fixed left sidebar navigation with:
   - [ ] Logo at top (ApplyBot)
-  - [ ] Side Navigation: Home, Profile,Resume,Browse jobs, Application Status.
+  - [ ] Side Navigation: Home, Profile,Resume,jobs, Application Status.
+  ** the home page and jobs are show the sync jobs in same way only diff -
+     home- will have synced jobs in list view and based on selected role categories or locations user can filter jobs to be display on list view and also contain profile completation track ,and application graph 
+     jobs - will have jobs  in list view (same manner) with only search manner(user can searched by key words, roles, location , and job platform) with sort by and filter based . and also jobs can be synced 
+     
+  **Application Status ** should have two sub-pages : saved jobs and applied jobs
   - [ ] Bottom section: Billing/Credits (120/300 credits remaining), Profile Settings
   - [ ] User avatar/card at bottom (name + plan badge)
 - [ ] Main content area on the right — renders pages based on navigation

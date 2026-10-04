@@ -146,10 +146,10 @@ export default function SignIn() {
             {/* Mobile Header */}
             <div className="lg:hidden flex items-center justify-between mb-6">
               <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-xl bg-indigo-600 flex items-center justify-center text-white font-bold shadow-lg shadow-indigo-600/30">
+                <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-indigo-600 to-violet-500 flex items-center justify-center text-white font-bold shadow-lg shadow-indigo-600/30">
                   <Sparkles className="w-4 h-4" />
                 </div>
-                <span className="font-bold text-white text-base">JobHunter AI</span>
+                <span className="font-bold text-white text-base">AppliBot AI</span>
               </div>
             </div>
 
@@ -162,6 +162,25 @@ export default function SignIn() {
               <p className="text-xs sm:text-sm text-slate-400 mt-1">
                 Enter your credentials to access your job applications dashboard.
               </p>
+            </div>
+
+            {/* Quick Demo Credentials Pill */}
+            <div className="mb-5 p-3 rounded-xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-between gap-3 text-xs">
+              <div className="text-slate-300">
+                <span className="font-semibold text-indigo-300">Demo User:</span>{' '}
+                <code className="text-slate-300 font-mono text-[11px]">testuser@example.com</code>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setEmail('testuser@example.com')
+                  setPassword('Password123!')
+                  setErrorMessage('')
+                }}
+                className="px-2.5 py-1 rounded-lg bg-indigo-600/30 hover:bg-indigo-600/50 border border-indigo-500/40 text-indigo-200 text-xs font-medium transition-colors cursor-pointer"
+              >
+                Auto Fill
+              </button>
             </div>
 
             {/* Error Notification Banner */}

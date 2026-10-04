@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
+import { Link, NavLink, useLocation } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import { useSidebar } from '../ui/sidebar'
 import {
@@ -11,12 +11,12 @@ import {
 } from '../ui/sidebar'
 import { Tooltip, TooltipTrigger, TooltipContent } from '../ui/tooltip'
 import {
-  Bot,
-  LayoutDashboard,
+  Sparkles,
+  Home,
   User,
-  Search,
   Briefcase,
   FileText,
+  FolderKanban,
   Bookmark,
   Send,
   CreditCard,
@@ -24,19 +24,18 @@ import {
   LogOut,
   Zap,
   ArrowUpRight,
-  FolderKanban,
   ChevronDown,
   ChevronRight,
+  PanelLeftClose,
+  PanelLeftOpen,
 } from 'lucide-react'
 
 export default function AppSidebar() {
   const { user, profile, signOut } = useAuth()
   const { state, toggleSidebar, isMobile, setOpenMobile } = useSidebar()
   const location = useLocation()
-  const navigate = useNavigate()
 
   const isCollapsed = state === 'collapsed'
-  const [searchQuery, setSearchQuery] = useState('')
   const [appStatusExpanded, setAppStatusExpanded] = useState(true)
 
   const displayName =
@@ -57,62 +56,68 @@ export default function AppSidebar() {
     }
   }
 
-  // Handle quick job search submission from the sidebar
-  const handleSearchSubmit = (e) => {
-    e.preventDefault()
-    if (searchQuery.trim()) {
-      navigate(`/dashboard/jobs?q=${encodeURIComponent(searchQuery.trim())}`)
-      handleLinkClick()
-    } else {
-      navigate('/dashboard/jobs')
-      handleLinkClick()
-    }
-  }
-
-  // Active state checkers
-  const isDashboardActive = location.pathname === '/dashboard'
-  const isProfileActive = location.pathname === '/dashboard/profile'
-  const isJobsActive = location.pathname === '/dashboard/jobs'
-  const isResumeActive = location.pathname === '/dashboard/resume'
+  // Active route helpers
+  const isHomeActive = location.pathname === '/dashboard' || location.pathname === '/dashboard/'
+  const isProfileActive = location.pathname.startsWith('/dashboard/profile')
+  const isJobsActive = location.pathname.startsWith('/dashboard/jobs')
+  const isResumeActive = location.pathname.startsWith('/dashboard/resume')
   const isApplicationsActive = location.pathname.startsWith('/dashboard/applications')
-  const isSavedJobsActive = location.pathname === '/dashboard/applications/saved'
-  const isAppliedJobsActive = location.pathname === '/dashboard/applications/applied'
-  const isBillingActive = location.pathname === '/dashboard/billing'
-  const isSettingsActive = location.pathname === '/dashboard/settings'
+  const isSavedActive = location.pathname === '/dashboard/applications/saved'
+  const isAppliedActive = location.pathname === '/dashboard/applications/applied'
+  const isBillingActive = location.pathname.startsWith('/dashboard/billing')
+  const isSettingsActive = location.pathname.startsWith('/dashboard/settings')
 
   return (
     <Sidebar
       collapsible="icon"
-      className="border-r border-slate-800/80 bg-slate-950/95 backdrop-blur-2xl text-slate-100 transition-all duration-300"
+      className="border-r border-slate-800/80 bg-slate-950 text-slate-100 transition-all duration-300 select-none z-40"
     >
-      {/* 1. Header: Logo & Branding */}
-      <SidebarHeader className="border-b border-slate-800/60 p-3">
+      {/* ======================================================== */}
+      {/* 1. TOP HEADER: LOGO & APP NAME: AppliBot                 */}
+      {/* ======================================================== */}
+      <SidebarHeader className="border-b border-slate-800/60 p-3 flex flex-row items-center justify-between">
         <Link
           to="/dashboard"
           onClick={handleLinkClick}
-          className="flex items-center gap-3 overflow-hidden group focus:outline-none"
+          className="flex items-center gap-3 overflow-hidden group focus:outline-none min-w-0"
         >
-          <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-indigo-600 to-violet-500 flex items-center justify-center text-white shadow-md shadow-indigo-600/30 shrink-0 transition-transform duration-200 group-hover:scale-105">
-            <Bot className="w-5 h-5" />
+          {/* Logo */}
+          <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-indigo-600 via-indigo-500 to-violet-500 flex items-center justify-center text-white shadow-lg shadow-indigo-600/30 shrink-0 transition-transform duration-200 group-hover:scale-105">
+            <Sparkles className="w-5 h-5" />
           </div>
 
+          {/* App Name: AppliBot */}
           {!isCollapsed && (
             <div className="flex flex-col min-w-0 transition-opacity duration-200">
               <span className="font-bold text-white text-base tracking-tight truncate leading-none">
                 AppliBot
               </span>
-              <span className="text-[10px] text-slate-400 font-medium tracking-wide mt-1 truncate">
+              <span className="text-[10px] text-indigo-400 font-medium tracking-wide mt-1 truncate">
                 AI Job Application
               </span>
             </div>
           )}
         </Link>
+
+        {/* Sidebar Collapse Toggle Button */}
+        {!isCollapsed && !isMobile && (
+          <button
+            type="button"
+            onClick={toggleSidebar}
+            title="Collapse Sidebar"
+            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-100 hover:bg-slate-900 border border-transparent hover:border-slate-800 transition-colors cursor-pointer"
+          >
+            <PanelLeftClose className="w-4 h-4" />
+          </button>
+        )}
       </SidebarHeader>
 
-      {/* 2. Main Navigation Content */}
-      <SidebarContent className="px-2 py-4 space-y-4 overflow-y-auto overflow-x-hidden">
+      {/* ======================================================== */}
+      {/* 2. NAVIGATION OPTIONS                                    */}
+      {/* ======================================================== */}
+      <SidebarContent className="px-2 py-4 space-y-2 overflow-y-auto overflow-x-hidden">
         
-        {/* OPTION 1: Dashboard (to back again) */}
+        {/* OPTION 1: Home Page */}
         <div>
           {(() => {
             const linkContent = (
@@ -120,18 +125,18 @@ export default function AppSidebar() {
                 to="/dashboard"
                 end
                 onClick={handleLinkClick}
-                className={`flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-medium transition-all duration-200 group ${
-                  isDashboardActive
+                className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-medium transition-all duration-200 group ${
+                  isHomeActive
                     ? 'bg-indigo-600/15 text-indigo-400 border border-indigo-500/25 shadow-sm'
                     : 'text-slate-400 hover:text-slate-200 hover:bg-slate-900/80 border border-transparent'
                 } ${isCollapsed ? 'justify-center px-0 size-10 mx-auto' : 'w-full'}`}
               >
-                <LayoutDashboard
+                <Home
                   className={`w-4 h-4 shrink-0 transition-transform duration-200 ${
-                    isDashboardActive ? 'text-indigo-400' : 'group-hover:scale-110'
+                    isHomeActive ? 'text-indigo-400' : 'group-hover:scale-110'
                   }`}
                 />
-                {!isCollapsed && <span className="truncate">Dashboard</span>}
+                {!isCollapsed && <span className="truncate">Home Page</span>}
               </NavLink>
             )
 
@@ -142,7 +147,7 @@ export default function AppSidebar() {
                     <div>{linkContent}</div>
                   </TooltipTrigger>
                   <TooltipContent side="right" className="bg-slate-900 text-slate-100 border border-slate-800 text-xs">
-                    Dashboard (Home)
+                    Home Page
                   </TooltipContent>
                 </Tooltip>
               )
@@ -158,7 +163,7 @@ export default function AppSidebar() {
               <NavLink
                 to="/dashboard/profile"
                 onClick={handleLinkClick}
-                className={`flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-medium transition-all duration-200 group ${
+                className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-medium transition-all duration-200 group ${
                   isProfileActive
                     ? 'bg-indigo-600/15 text-indigo-400 border border-indigo-500/25 shadow-sm'
                     : 'text-slate-400 hover:text-slate-200 hover:bg-slate-900/80 border border-transparent'
@@ -189,76 +194,42 @@ export default function AppSidebar() {
           })()}
         </div>
 
-        {/* OPTION 3: Search Bar / Browse Jobs */}
-        <div className="space-y-1.5">
-          {!isCollapsed ? (
-            <div className="space-y-1.5">
-              {/* Interactive Search Bar Input */}
-              <form onSubmit={handleSearchSubmit} className="relative">
-                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                <input
-                  type="text"
-                  placeholder="Search jobs..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full bg-slate-900/80 border border-slate-800/80 rounded-xl pl-8 pr-7 py-1.5 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-indigo-500/80 focus:border-indigo-500/80 transition-all"
-                />
-                <button
-                  type="submit"
-                  title="Search"
-                  className="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] text-slate-500 hover:text-indigo-400 font-mono"
-                >
-                  ↵
-                </button>
-              </form>
-
-              {/* Browse Jobs Navigation Link */}
+        {/* OPTION 3: Jobs */}
+        <div>
+          {(() => {
+            const linkContent = (
               <NavLink
                 to="/dashboard/jobs"
                 onClick={handleLinkClick}
-                className={`flex items-center justify-between gap-3 px-3 py-2 rounded-xl text-xs font-medium transition-all duration-200 group ${
+                className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-medium transition-all duration-200 group ${
                   isJobsActive
                     ? 'bg-indigo-600/15 text-indigo-400 border border-indigo-500/25 shadow-sm'
                     : 'text-slate-400 hover:text-slate-200 hover:bg-slate-900/80 border border-transparent'
-                }`}
+                } ${isCollapsed ? 'justify-center px-0 size-10 mx-auto' : 'w-full'}`}
               >
-                <div className="flex items-center gap-3 min-w-0">
-                  <Briefcase
-                    className={`w-4 h-4 shrink-0 transition-transform duration-200 ${
-                      isJobsActive ? 'text-indigo-400' : 'group-hover:scale-110'
-                    }`}
-                  />
-                  <span className="truncate">Browse Jobs</span>
-                </div>
-                <span className="text-[10px] font-mono px-1.5 py-0.5 rounded-md bg-slate-800/80 text-slate-400 group-hover:text-slate-300">
-                  Browse
-                </span>
-              </NavLink>
-            </div>
-          ) : (
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <NavLink
-                  to="/dashboard/jobs"
-                  onClick={handleLinkClick}
-                  className={`flex items-center justify-center size-10 mx-auto rounded-xl text-xs font-medium transition-all duration-200 group ${
-                    isJobsActive
-                      ? 'bg-indigo-600/15 text-indigo-400 border border-indigo-500/25 shadow-sm'
-                      : 'text-slate-400 hover:text-slate-200 hover:bg-slate-900/80 border border-transparent'
+                <Briefcase
+                  className={`w-4 h-4 shrink-0 transition-transform duration-200 ${
+                    isJobsActive ? 'text-indigo-400' : 'group-hover:scale-110'
                   }`}
-                >
-                  <Search
-                    className={`w-4 h-4 shrink-0 transition-transform duration-200 ${
-                      isJobsActive ? 'text-indigo-400' : 'group-hover:scale-110'
-                    }`}
-                  />
-                </NavLink>
-              </TooltipTrigger>
-              <TooltipContent side="right" className="bg-slate-900 text-slate-100 border border-slate-800 text-xs">
-                Search / Browse Jobs
-              </TooltipContent>
-            </Tooltip>
-          )}
+                />
+                {!isCollapsed && <span className="truncate">Jobs</span>}
+              </NavLink>
+            )
+
+            if (isCollapsed) {
+              return (
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <div>{linkContent}</div>
+                  </TooltipTrigger>
+                  <TooltipContent side="right" className="bg-slate-900 text-slate-100 border border-slate-800 text-xs">
+                    Jobs
+                  </TooltipContent>
+                </Tooltip>
+              )
+            }
+            return linkContent
+          })()}
         </div>
 
         {/* OPTION 4: Resume */}
@@ -268,7 +239,7 @@ export default function AppSidebar() {
               <NavLink
                 to="/dashboard/resume"
                 onClick={handleLinkClick}
-                className={`flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-medium transition-all duration-200 group ${
+                className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-medium transition-all duration-200 group ${
                   isResumeActive
                     ? 'bg-indigo-600/15 text-indigo-400 border border-indigo-500/25 shadow-sm'
                     : 'text-slate-400 hover:text-slate-200 hover:bg-slate-900/80 border border-transparent'
@@ -299,27 +270,27 @@ export default function AppSidebar() {
           })()}
         </div>
 
-        {/* OPTION 5: Application Status (to navigate saved jobs to applied jobs) */}
-        <div className="space-y-1 pt-2 border-t border-slate-800/60">
+        {/* OPTION 5: Application Status (applied/saved jobs) */}
+        <div className="space-y-1 pt-1">
           {!isCollapsed ? (
             <div className="space-y-1">
-              {/* Application Status Header with toggle */}
-              <div className="flex items-center justify-between px-3 py-1.5">
+              {/* Header link */}
+              <div className="flex items-center justify-between px-3 py-1.5 rounded-lg hover:bg-slate-900/50">
                 <Link
                   to="/dashboard/applications"
                   onClick={handleLinkClick}
-                  className={`flex items-center gap-2 text-[10px] font-semibold uppercase tracking-wider transition-colors ${
-                    isApplicationsActive ? 'text-indigo-400' : 'text-slate-400 hover:text-slate-200'
+                  className={`flex items-center gap-2.5 text-xs font-medium transition-colors ${
+                    isApplicationsActive ? 'text-indigo-400' : 'text-slate-300 hover:text-white'
                   }`}
                 >
-                  <FolderKanban className="w-3.5 h-3.5" />
-                  <span>Application Status</span>
+                  <FolderKanban className="w-4 h-4 text-slate-400" />
+                  <span className="truncate">Application Status</span>
                 </Link>
                 <button
                   type="button"
                   onClick={() => setAppStatusExpanded(!appStatusExpanded)}
                   className="text-slate-500 hover:text-slate-300 p-0.5 rounded cursor-pointer"
-                  title="Toggle section"
+                  title="Toggle applied/saved list"
                 >
                   {appStatusExpanded ? (
                     <ChevronDown className="w-3.5 h-3.5" />
@@ -331,63 +302,33 @@ export default function AppSidebar() {
 
               {/* Sub-items: Saved Jobs & Applied Jobs */}
               {appStatusExpanded && (
-                <div className="space-y-1 pl-1.5">
+                <div className="space-y-1 pl-4 border-l border-slate-800/80 ml-4 my-1">
                   {/* Saved Jobs */}
                   <NavLink
                     to="/dashboard/applications/saved"
                     onClick={handleLinkClick}
-                    className={`flex items-center justify-between gap-3 px-3 py-2 rounded-xl text-xs font-medium transition-all duration-200 group ${
-                      isSavedJobsActive
-                        ? 'bg-indigo-600/15 text-indigo-400 border border-indigo-500/25 shadow-sm'
-                        : 'text-slate-400 hover:text-slate-200 hover:bg-slate-900/80 border border-transparent'
+                    className={`flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs transition-all ${
+                      isSavedActive
+                        ? 'bg-indigo-600/15 text-indigo-300 font-medium'
+                        : 'text-slate-400 hover:text-slate-200 hover:bg-slate-900/60'
                     }`}
                   >
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <Bookmark
-                        className={`w-3.5 h-3.5 shrink-0 transition-transform duration-200 ${
-                          isSavedJobsActive ? 'text-indigo-400' : 'group-hover:scale-110'
-                        }`}
-                      />
-                      <span className="truncate">Saved Jobs</span>
-                    </div>
-                    <span
-                      className={`text-[10px] px-1.5 py-0.5 rounded-md font-mono ${
-                        isSavedJobsActive
-                          ? 'bg-indigo-500/20 text-indigo-300'
-                          : 'bg-slate-800/90 text-slate-400 group-hover:text-slate-300'
-                      }`}
-                    >
-                      12
-                    </span>
+                    <Bookmark className="w-3.5 h-3.5 shrink-0" />
+                    <span>Saved Jobs</span>
                   </NavLink>
 
                   {/* Applied Jobs */}
                   <NavLink
                     to="/dashboard/applications/applied"
                     onClick={handleLinkClick}
-                    className={`flex items-center justify-between gap-3 px-3 py-2 rounded-xl text-xs font-medium transition-all duration-200 group ${
-                      isAppliedJobsActive
-                        ? 'bg-indigo-600/15 text-indigo-400 border border-indigo-500/25 shadow-sm'
-                        : 'text-slate-400 hover:text-slate-200 hover:bg-slate-900/80 border border-transparent'
+                    className={`flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs transition-all ${
+                      isAppliedActive
+                        ? 'bg-indigo-600/15 text-indigo-300 font-medium'
+                        : 'text-slate-400 hover:text-slate-200 hover:bg-slate-900/60'
                     }`}
                   >
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <Send
-                        className={`w-3.5 h-3.5 shrink-0 transition-transform duration-200 ${
-                          isAppliedJobsActive ? 'text-indigo-400' : 'group-hover:scale-110'
-                        }`}
-                      />
-                      <span className="truncate">Applied Jobs</span>
-                    </div>
-                    <span
-                      className={`text-[10px] px-1.5 py-0.5 rounded-md font-mono ${
-                        isAppliedJobsActive
-                          ? 'bg-indigo-500/20 text-indigo-300'
-                          : 'bg-slate-800/90 text-slate-400 group-hover:text-slate-300'
-                      }`}
-                    >
-                      5
-                    </span>
+                    <Send className="w-3.5 h-3.5 shrink-0" />
+                    <span>Applied Jobs</span>
                   </NavLink>
                 </div>
               )}
@@ -397,23 +338,38 @@ export default function AppSidebar() {
               <Tooltip>
                 <TooltipTrigger asChild>
                   <NavLink
-                    to="/dashboard/applications/saved"
+                    to="/dashboard/applications"
                     onClick={handleLinkClick}
-                    className={`flex items-center justify-center size-10 mx-auto rounded-xl text-xs font-medium transition-all duration-200 group ${
-                      isSavedJobsActive
+                    className={`flex items-center justify-center size-10 mx-auto rounded-xl text-xs font-medium transition-all ${
+                      isApplicationsActive
                         ? 'bg-indigo-600/15 text-indigo-400 border border-indigo-500/25 shadow-sm'
                         : 'text-slate-400 hover:text-slate-200 hover:bg-slate-900/80 border border-transparent'
                     }`}
                   >
-                    <Bookmark
-                      className={`w-4 h-4 shrink-0 transition-transform duration-200 ${
-                        isSavedJobsActive ? 'text-indigo-400' : 'group-hover:scale-110'
-                      }`}
-                    />
+                    <FolderKanban className="w-4 h-4" />
                   </NavLink>
                 </TooltipTrigger>
                 <TooltipContent side="right" className="bg-slate-900 text-slate-100 border border-slate-800 text-xs">
-                  Saved Jobs (12)
+                  Application Status (Applied / Saved Jobs)
+                </TooltipContent>
+              </Tooltip>
+
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <NavLink
+                    to="/dashboard/applications/saved"
+                    onClick={handleLinkClick}
+                    className={`flex items-center justify-center size-8 mx-auto rounded-lg text-xs transition-all ${
+                      isSavedActive
+                        ? 'bg-indigo-600/15 text-indigo-400'
+                        : 'text-slate-500 hover:text-slate-300'
+                    }`}
+                  >
+                    <Bookmark className="w-3.5 h-3.5" />
+                  </NavLink>
+                </TooltipTrigger>
+                <TooltipContent side="right" className="bg-slate-900 text-slate-100 border border-slate-800 text-xs">
+                  Saved Jobs
                 </TooltipContent>
               </Tooltip>
 
@@ -422,54 +378,53 @@ export default function AppSidebar() {
                   <NavLink
                     to="/dashboard/applications/applied"
                     onClick={handleLinkClick}
-                    className={`flex items-center justify-center size-10 mx-auto rounded-xl text-xs font-medium transition-all duration-200 group ${
-                      isAppliedJobsActive
-                        ? 'bg-indigo-600/15 text-indigo-400 border border-indigo-500/25 shadow-sm'
-                        : 'text-slate-400 hover:text-slate-200 hover:bg-slate-900/80 border border-transparent'
+                    className={`flex items-center justify-center size-8 mx-auto rounded-lg text-xs transition-all ${
+                      isAppliedActive
+                        ? 'bg-indigo-600/15 text-indigo-400'
+                        : 'text-slate-500 hover:text-slate-300'
                     }`}
                   >
-                    <Send
-                      className={`w-4 h-4 shrink-0 transition-transform duration-200 ${
-                        isAppliedJobsActive ? 'text-indigo-400' : 'group-hover:scale-110'
-                      }`}
-                    />
+                    <Send className="w-3.5 h-3.5" />
                   </NavLink>
                 </TooltipTrigger>
                 <TooltipContent side="right" className="bg-slate-900 text-slate-100 border border-slate-800 text-xs">
-                  Applied Jobs (5)
+                  Applied Jobs
                 </TooltipContent>
               </Tooltip>
             </div>
           )}
         </div>
+
       </SidebarContent>
 
-      {/* 3. Footer Section (Credits display out of 200, Billing/Credits, Profile Settings, User Pill) */}
+      {/* ======================================================== */}
+      {/* 3. FOOTER SECTION                                        */}
+      {/* ======================================================== */}
       <SidebarFooter className="border-t border-slate-800/60 p-3 space-y-3">
         
-        {/* A PROPER CREDITS DISPLAY SECTION (Out of 200 credits) */}
+        {/* A PROPER CREDITS DISPLAY SECTION */}
         {!isCollapsed ? (
-          <div className="p-3 rounded-2xl bg-slate-900/80 border border-slate-800/80 relative overflow-hidden group">
+          <div className="p-3 rounded-2xl bg-slate-900/90 border border-slate-800/90 relative overflow-hidden group">
             <div className="flex items-center justify-between gap-2 mb-2">
               <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-200">
                 <Zap className="w-3.5 h-3.5 text-amber-400 fill-amber-400/20" />
                 <span>AI Credits</span>
               </div>
               <span className="text-[11px] font-mono font-medium text-indigo-400 bg-indigo-500/10 px-2 py-0.5 rounded-md border border-indigo-500/20">
-                140 / 200
+                180 / 300
               </span>
             </div>
 
-            {/* Visual Progress Bar (140 / 200 = 70%) */}
+            {/* Visual Progress Bar (180 / 300 = 60%) */}
             <div className="w-full h-1.5 rounded-full bg-slate-800 overflow-hidden mb-2">
               <div
                 className="h-full rounded-full bg-gradient-to-r from-indigo-500 to-violet-500 transition-all duration-500"
-                style={{ width: '70%' }}
+                style={{ width: '60%' }}
               />
             </div>
 
             <div className="flex items-center justify-between text-[10px] text-slate-400">
-              <span>140 of 200 remaining</span>
+              <span>180 credits remaining</span>
               <Link
                 to="/dashboard/billing"
                 onClick={handleLinkClick}
@@ -492,7 +447,7 @@ export default function AppSidebar() {
               </Link>
             </TooltipTrigger>
             <TooltipContent side="right" className="bg-slate-900 text-slate-100 border border-slate-800 text-xs">
-              140 / 200 Credits remaining (Click for Billing)
+              Credits: 180 / 300 remaining (Click for Billing)
             </TooltipContent>
           </Tooltip>
         )}
@@ -504,7 +459,7 @@ export default function AppSidebar() {
               <NavLink
                 to="/dashboard/billing"
                 onClick={handleLinkClick}
-                className={`flex items-center justify-between gap-3 px-3 py-2 rounded-xl text-xs font-medium transition-all duration-200 group ${
+                className={`flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl text-xs font-medium transition-all duration-200 group ${
                   isBillingActive
                     ? 'bg-indigo-600/15 text-indigo-400 border border-indigo-500/25 shadow-sm'
                     : 'text-slate-400 hover:text-slate-200 hover:bg-slate-900/80 border border-transparent'
@@ -519,8 +474,8 @@ export default function AppSidebar() {
                   {!isCollapsed && <span className="truncate">Billing / Credits</span>}
                 </div>
                 {!isCollapsed && (
-                  <span className="text-[10px] font-mono text-slate-500 group-hover:text-slate-400">
-                    200 max
+                  <span className="text-[10px] font-mono px-1.5 py-0.5 rounded-md bg-slate-800/80 text-slate-400 group-hover:text-slate-300">
+                    Plan
                   </span>
                 )}
               </NavLink>
@@ -533,7 +488,7 @@ export default function AppSidebar() {
                     <div>{linkContent}</div>
                   </TooltipTrigger>
                   <TooltipContent side="right" className="bg-slate-900 text-slate-100 border border-slate-800 text-xs">
-                    Billing / Credits (out of 200 credits)
+                    Billing / Credits
                   </TooltipContent>
                 </Tooltip>
               )
@@ -549,7 +504,7 @@ export default function AppSidebar() {
               <NavLink
                 to="/dashboard/settings"
                 onClick={handleLinkClick}
-                className={`flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-medium transition-all duration-200 group ${
+                className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-medium transition-all duration-200 group ${
                   isSettingsActive
                     ? 'bg-indigo-600/15 text-indigo-400 border border-indigo-500/25 shadow-sm'
                     : 'text-slate-400 hover:text-slate-200 hover:bg-slate-900/80 border border-transparent'
@@ -605,7 +560,7 @@ export default function AppSidebar() {
                   {displayName}
                 </span>
                 <span className="text-[10px] text-slate-500 truncate mt-1">
-                  {user?.email || 'Authenticated'}
+                  {user?.email || 'Logged in'}
                 </span>
               </div>
             )}
@@ -613,10 +568,11 @@ export default function AppSidebar() {
 
           {!isCollapsed ? (
             <button
+              type="button"
               onClick={() => signOut()}
               title="Sign out"
               aria-label="Sign out"
-              className="p-1.5 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-slate-800/80 transition-colors cursor-pointer shrink-0"
+              className="p-1.5 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-slate-900 transition-colors cursor-pointer shrink-0"
             >
               <LogOut className="w-3.5 h-3.5" />
             </button>
@@ -624,9 +580,10 @@ export default function AppSidebar() {
             <Tooltip>
               <TooltipTrigger asChild>
                 <button
+                  type="button"
                   onClick={() => signOut()}
                   aria-label="Sign out"
-                  className="p-1.5 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-slate-800/80 transition-colors cursor-pointer shrink-0"
+                  className="p-1.5 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-slate-900 transition-colors cursor-pointer shrink-0"
                 >
                   <LogOut className="w-3.5 h-3.5" />
                 </button>

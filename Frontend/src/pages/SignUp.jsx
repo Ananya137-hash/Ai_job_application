@@ -113,10 +113,10 @@ export default function SignUp() {
             {/* Mobile Header */}
             <div className="lg:hidden flex items-center justify-between mb-6">
               <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-xl bg-indigo-600 flex items-center justify-center text-white font-bold shadow-lg shadow-indigo-600/30">
+                <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-indigo-600 to-violet-500 flex items-center justify-center text-white font-bold shadow-lg shadow-indigo-600/30">
                   <Sparkles className="w-4 h-4" />
                 </div>
-                <span className="font-bold text-white text-base">JobHunter AI</span>
+                <span className="font-bold text-white text-base">AppliBot AI</span>
               </div>
             </div>
 

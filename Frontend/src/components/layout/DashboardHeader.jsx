@@ -24,11 +24,12 @@ export default function DashboardHeader() {
   const getBreadcrumbTitle = (pathname) => {
     switch (pathname) {
       case '/dashboard':
-        return 'Dashboard'
+      case '/dashboard/':
+        return 'Home Page'
       case '/dashboard/profile':
         return 'Profile'
       case '/dashboard/jobs':
-        return 'Browse Jobs'
+        return 'Jobs'
       case '/dashboard/resume':
         return 'Resume'
       case '/dashboard/applications':
@@ -38,7 +39,7 @@ export default function DashboardHeader() {
       case '/dashboard/applications/applied':
         return 'Applied Jobs'
       case '/dashboard/billing':
-        return 'Billing & Credits'
+        return 'Billing / Credits'
       case '/dashboard/settings':
         return 'Profile Settings'
       default:

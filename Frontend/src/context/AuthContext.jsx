@@ -19,8 +19,8 @@ export function AuthProvider({ children }) {
   const [profile, setProfile] = useState(null)
   const [loading, setLoading] = useState(true)
 
-  // Fetch user profile from public.profiles
-  const fetchProfile = async (userId) => {
+  // Fetch user profile from public.profiles (or auto-provision if missing)
+  const fetchProfile = async (userId, userMetadata = null, userEmail = '') => {
     if (!userId) {
       setProfile(null)
       return null
@@ -34,12 +34,46 @@ export function AuthProvider({ children }) {
 
       if (error) {
         console.warn('Could not fetch user profile:', error.message)
-        return null
       }
-      setProfile(data)
-      return data
+
+      if (data) {
+        setProfile(data)
+        return data
+      }
+
+      // If user profile is not yet in profiles table, create initial record
+      const initialProfile = {
+        id: userId,
+        email: userEmail || userMetadata?.email || '',
+        full_name:
+          userMetadata?.full_name ||
+          userMetadata?.name ||
+          (userEmail ? userEmail.split('@')[0] : 'Applicant'),
+        avatar_url: userMetadata?.avatar_url || userMetadata?.picture || null,
+        skills: [],
+        education_json: [],
+        experience_json: [],
+        projects_json: [],
+        certifications_json: [],
+        profile_score: 0,
+        has_completed_onboarding: false,
+        experience_years: 0,
+      }
+
+      const { data: created, error: insertError } = await supabase
+        .from('profiles')
+        .upsert(initialProfile)
+        .select()
+        .maybeSingle()
+
+      if (!insertError && created) {
+        setProfile(created)
+        return created
+      }
+
+      return null
     } catch (err) {
-      console.error('Error fetching profile:', err)
+      console.error('Error fetching or creating profile:', err)
       return null
     }
   }
@@ -53,7 +87,11 @@ export function AuthProvider({ children }) {
       setSession(session)
       setUser(session?.user ?? null)
       if (session?.user) {
-        fetchProfile(session.user.id)
+        fetchProfile(
+          session.user.id,
+          session.user.user_metadata,
+          session.user.email
+        )
       }
       setLoading(false)
     })
@@ -67,7 +105,11 @@ export function AuthProvider({ children }) {
       setUser(newSession?.user ?? null)
 
       if (newSession?.user) {
-        await fetchProfile(newSession.user.id)
+        await fetchProfile(
+          newSession.user.id,
+          newSession.user.user_metadata,
+          newSession.user.email
+        )
       } else {
         setProfile(null)
       }
@@ -133,7 +175,7 @@ export function AuthProvider({ children }) {
 
   const refreshProfile = async () => {
     if (user?.id) {
-      return await fetchProfile(user.id)
+      return await fetchProfile(user.id, user.user_metadata, user.email)
     }
   }
 
