@@ -35,6 +35,11 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# Register Routers
+from app.routers import resume, profile
+app.include_router(resume.router)
+app.include_router(profile.router)
+
 
 @app.get("/", tags=["Health"])
 async def root():
