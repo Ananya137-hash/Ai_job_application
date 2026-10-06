@@ -21,7 +21,7 @@ flowchart TD
     end
 
     subgraph Third_Party [Third Party APIs]
-        JSearch[JSearch API/brave api]
+        JobSearchAPI[jobs-search-api.p.rapidapi.com]
         LLM[OpenAI / Claude/gemini]
         Browserbase[Browserbase]
     end
@@ -202,8 +202,8 @@ sequenceDiagram
 
 ## SECTION 5: Database Schema
 - **auth.users** (managed by Supabase Auth): id, username, email, password , created_at
-- **user_profiles**: id (FK to auth.users), full_name, headline, email, phone, location, summary, skills (text[]), education_json (JSONB), experience_json (JSONB), projects_json (JSONB), certifications (text[]), profile_score (int0-100), resume_url (text), created_at, updated_at , years_experience (int) , preferred_roles(text[])
-- **jobs**: id (UUID), title, company, job_url, description (text), source_platform, job_city, job_country, posted_date, salary_info, employment_type, created_at , job_type (full-time , part-time , remote , etc), job_source(string) , experience_required(int)
+- **user_profiles**: id (FK to auth.users), full_name, headline, email, phone, location, summary, skills (text[]), education_json (JSONB), experience_json (JSONB), projects_json (JSONB), certifications (text[]), profile_score (int0-100), resume_url (text), created_at, updated_at , years_experience (int) , preferred_roles(text[]), **preferred_location (text)**, **job_type_preference (text)**
+- **jobs**: id (UUID), user_id (FK), platform, title, company, company_logo, location, salary, job_type, experience_level, description, tags (JSONB), match_score (int), job_url, source_url, applied_status (boolean), saved_status (boolean), fetched_at, created_at. Deduped per user by job_url.
 - **applications**: id (UUID), user_id (FK), job_id (FK), status (enum), applied_at, apply_method (enum: manual/auto_easy_apply/auto_external), source_platform (String - e.g., 'LinkedIn', 'Indeed'),created_at, updated_at
 - **resumes**: id (UUID), user_id (FK), file_name, file_url (Supabase Storage path), file_type, file_size, version, is_active, uploaded_at
 
@@ -214,8 +214,10 @@ React frontend will call these endpoints to make the workflow happen:
 - POST `/api/profile/upload-resume` — upload & trigger extraction
 - GET `/api/profile/{user_id}` — get user profile
 - PUT `/api/profile/{user_id}` — update profile
-- POST `/api/jobs/search` — trigger job search via JSearch
-- GET `/api/jobs` — get matched jobs for user
+- POST `/api/jobs/search` — fetch jobs via jobs-search-api.p.rapidapi.com (with 6h cache)
+- GET `/api/jobs` — return cached jobs for user (Supabase read-only)
+- PATCH `/api/jobs/{id}/save` — toggle saved_status for a job
+- PATCH `/api/jobs/{id}/apply` — mark job applied + insert into applications table
 - POST `/api/applications/auto-apply` — trigger Browserbase auto-apply
 - PATCH `/api/applications/{id}/status` — update application status
 - GET `/api/applications` — get all applications for user

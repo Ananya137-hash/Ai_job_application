@@ -45,27 +45,32 @@ This document strictly defines the definitive feature list for the AI Job Applic
 - [ ] Save button persists changes back to Supabase , every time save button helps to sync latest matchd jobs
 
 ## ### FEATURE 5: Dashboard Layout
-- [ ] Fixed left sidebar navigation with:
-  - [ ] Logo at top (ApplyBot)
-  - [ ] Side Navigation: Home, Profile,Resume,jobs, Application Status.
-  ** the home page and jobs are show the sync jobs in same way only diff -
-     home- will have synced jobs in list view and based on selected role categories or locations user can filter jobs to be display on list view and also contain profile completation track ,and application graph 
-     jobs - will have jobs  in list view (same manner) with only search manner(user can searched by key words, roles, location , and job platform) with sort by and filter based . and also jobs can be synced 
-     
-  **Application Status ** should have two sub-pages : saved jobs and applied jobs
-  - [ ] Bottom section: Billing/Credits (120/300 credits remaining), Profile Settings
-  - [ ] User avatar/card at bottom (name + plan badge)
-- [ ] Main content area on the right — renders pages based on navigation
-- [ ] Clean, modern, responsive design
+- [x] Fixed left sidebar navigation with:
+  - [x] Logo at top (AppliBot)
+  - [x] Side Navigation: Home, Profile, Resume, Jobs, Application Status.
+  ** the home page and jobs show synced jobs in complementary ways:
+     - Home: Synced top matching jobs in list view with multi-select platform cards (Greenhouse, Lever, Workable, Wellfound, Naukri, Indeed; LinkedIn excluded), profile completeness tracking, and recent activity timeline (no stats cards).
+     - Jobs: Full jobs directory in list view with keyword search, platform filter, job type & experience filters, and sorting.
+  **Application Status** has two sub-pages: saved jobs and applied jobs
+  - [x] Bottom section: Billing/Credits (120/300 credits remaining), Profile Settings
+  - [x] User avatar/card at bottom (name + plan badge)
+- [x] Main content area on the right — renders pages based on navigation
+- [x] Clean, modern, responsive design
 
-## ### FEATURE 6: AI Job Search (JSearch API)
-- [ ] Backend uses JSearch API (RapidAPI) to search jobs
-- [ ] Search parameters: query (role +Experience + skills location), country, date_posted, employment_type
-- [ ] Scheduled to run every 5-6 hours automatically (APScheduler)
-- [ ] Scraped jobs saved to Supabase `jobs` table
-- [ ] Each job record: `job_title`, `job_apply_link`, `job_description`, `job_city`/`job_country`, `source_platform`, `posted_date`,`salary`,`experience`,`jobtype`.
-- [ ] Frontend Job List page shows all matched jobs
-- [ ] Jobs can be filtered/sorted by platform logos (LinkedIn, Indeed, Naukri, Foundit, Wellfound, Greenhouse, Lever, Workable)
+## ### FEATURE 6: AI Job Search & Discovery
+- [x] Backend external job search API integration via **jobs-search-api.p.rapidapi.com** (RapidAPI)
+  - [x] Backend reads user profile (skills, experience_years, job_categories, preferred_location, job_type_preference) and builds dynamic search query
+  - [x] Calls POST /getjobs with India-specific fields (country_indeed, location, site_name)
+  - [x] Queries reliable RapidAPI job aggregators: indeed, naukri, glassdoor (lever/wellfound excluded from RapidAPI query to prevent provider crashes)
+  - [x] FastAPI router: POST /api/jobs/search, GET /api/jobs, PATCH /api/jobs/{id}/save, PATCH /api/jobs/{id}/apply
+- [x] Caching logic: Frontend checks Supabase jobs table; uses cache if fetched within 6 hours; backend re-syncs if older; 24-hour retention (stale rows purged by backend)
+- [x] Scraped/synced jobs saved to Supabase `jobs` table with application-level URL deduplication per user
+- [x] Each job record: `id`, `user_id`, `platform`, `title`, `company`, `company_logo`, `location`, `salary`, `job_type`, `experience_level`, `description`, `tags` (JSONB), `match_score`, `job_url`, `source_url`, `applied_status` (boolean), `saved_status` (boolean), `fetched_at`, `created_at`
+- [x] Match score computed from skill keyword overlap (0-100, scaled 60-99)
+- [x] Frontend Job List / Browse Jobs page shows all matched jobs with search, sort by, and filters
+- [x] Jobs filtered by selectable platform cards & badges (Greenhouse, Lever, Workable, Wellfound, Naukri, Indeed; LinkedIn is excluded per specification)
+- [x] **Job Preferences Card** in Home page right sidebar: users can set preferred_location and job_type_preference, auto-saved to profiles table
+- [x] Sync Jobs button shows last-synced timestamp; triggers force-refresh which calls backend → API
 
 ## ### FEATURE 7: Auto Apply + Manual Apply
 - [ ] TWO application modes — user always chooses:

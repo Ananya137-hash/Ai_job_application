@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react'
 import { useAuth } from '../../context/AuthContext'
+import { supabase } from '../../supabaseClient'
 import { toast } from 'sonner'
 import {
   User,
@@ -115,15 +116,33 @@ export default function ProfilePage() {
     if (!user?.id) return
     setLoading(true)
     try {
-      const backendUrl = import.meta.env.VITE_BACKEND_URL || 'http://localhost:8000'
-      const response = await fetch(`${backendUrl}/api/profile/${user.id}`)
-      
       let data = null
-      if (response.ok) {
-        const json = await response.json()
-        data = json.data
-      } else if (authProfile) {
-        data = authProfile
+
+      // 1. Try Backend API first
+      try {
+        const backendUrl = import.meta.env.VITE_BACKEND_URL || 'http://localhost:8000'
+        const response = await fetch(`${backendUrl}/api/profile/${user.id}`)
+        if (response.ok) {
+          const json = await response.json()
+          data = json.data
+        }
+      } catch (backendErr) {
+        console.warn('Backend profile fetch failed, falling back to Supabase client:', backendErr)
+      }
+
+      // 2. Direct Supabase Query Fallback
+      if (!data) {
+        const { data: dbProfile, error: dbErr } = await supabase
+          .from('profiles')
+          .select('*')
+          .eq('id', user.id)
+          .maybeSingle()
+
+        if (!dbErr && dbProfile) {
+          data = dbProfile
+        } else if (authProfile) {
+          data = authProfile
+        }
       }
 
       if (data) {
@@ -150,7 +169,6 @@ export default function ProfilePage() {
       }
     } catch (err) {
       console.error('Failed to load profile:', err)
-      toast.error('Could not load profile data. Using cached info.')
       if (authProfile) {
         setFormData((prev) => ({
           ...prev,
@@ -394,7 +412,7 @@ export default function ProfilePage() {
     setIsDirty(true)
   }
 
-  // Save profile to backend & recalculate score
+  // Save profile to backend & recalculate score (with Supabase fallback)
   const handleSaveProfile = async (e) => {
     if (e) e.preventDefault()
     if (!user?.id) return
@@ -421,20 +439,36 @@ export default function ProfilePage() {
         certifications_json: formData.certifications_json,
       }
 
-      const response = await fetch(`${backendUrl}/api/profile/${user.id}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      })
+      let backendSaved = false
+      try {
+        const response = await fetch(`${backendUrl}/api/profile/${user.id}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        })
 
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}))
-        throw new Error(errorData.detail || 'Failed to update profile')
+        if (response.ok) {
+          const result = await response.json()
+          if (result.data?.profile_score !== undefined) {
+            setFormData((prev) => ({ ...prev, profile_score: result.data.profile_score }))
+          }
+          backendSaved = true
+        }
+      } catch (backendErr) {
+        console.warn('Backend profile update failed, using direct Supabase upsert:', backendErr)
       }
 
-      const result = await response.json()
-      if (result.data?.profile_score !== undefined) {
-        setFormData((prev) => ({ ...prev, profile_score: result.data.profile_score }))
+      // If backend was not reached or failed, save directly to Supabase
+      if (!backendSaved) {
+        const { error: dbErr } = await supabase
+          .from('profiles')
+          .upsert({
+            id: user.id,
+            ...payload,
+            updated_at: new Date().toISOString(),
+          })
+
+        if (dbErr) throw dbErr
       }
 
       toast.success('Profile saved successfully! Target roles updated.')

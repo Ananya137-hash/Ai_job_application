@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react'
 import { useAuth } from '../../context/AuthContext'
+import { supabase } from '../../supabaseClient'
 import { toast } from 'sonner'
 import {
   FileText,
@@ -41,21 +42,63 @@ export default function ResumePage() {
   const [deleteTarget, setDeleteTarget] = useState(null)
   const [isDeleting, setIsDeleting] = useState(false)
 
-  // Fetch list of resumes
+  // Fetch list of resumes with direct Supabase resilience
   const fetchResumes = useCallback(async () => {
     if (!user?.id) return
     setLoading(true)
     try {
-      const backendUrl = import.meta.env.VITE_BACKEND_URL || 'http://localhost:8000'
-      const response = await fetch(`${backendUrl}/api/resume/list/${user.id}`)
-      if (!response.ok) {
-        throw new Error('Failed to fetch resumes')
+      let fetchedResumes = null
+
+      // 1. Try Backend API first
+      try {
+        const backendUrl = import.meta.env.VITE_BACKEND_URL || 'http://localhost:8000'
+        const response = await fetch(`${backendUrl}/api/resume/list/${user.id}`)
+        if (response.ok) {
+          const result = await response.json()
+          if (result.data && Array.isArray(result.data)) {
+            fetchedResumes = result.data
+          }
+        }
+      } catch (backendErr) {
+        console.warn('Backend resume fetch failed, falling back to direct Supabase query:', backendErr)
       }
-      const result = await response.json()
-      setResumes(result.data || [])
+
+      // 2. Fallback to direct Supabase query
+      if (!fetchedResumes) {
+        const { data: dbResumes, error: dbError } = await supabase
+          .from('resumes')
+          .select('*')
+          .eq('user_id', user.id)
+          .order('created_at', { ascending: false })
+
+        if (dbError) throw dbError
+
+        if (dbResumes) {
+          // Generate signed URLs for preview / download
+          fetchedResumes = await Promise.all(
+            dbResumes.map(async (r) => {
+              const path = r.storage_path || r.file_path
+              let download_url = null
+              if (path) {
+                try {
+                  const { data: signedData } = await supabase.storage
+                    .from('resumes')
+                    .createSignedUrl(path, 3600)
+                  download_url = signedData?.signedUrl || null
+                } catch (urlErr) {
+                  console.warn('Signed URL generation error for', path, urlErr)
+                }
+              }
+              return { ...r, download_url }
+            })
+          )
+        }
+      }
+
+      setResumes(fetchedResumes || [])
     } catch (err) {
       console.error('Error fetching resumes:', err)
-      toast.error('Could not load resumes. Please try again.')
+      toast.error('Could not load resumes. Please check your connection.')
     } finally {
       setLoading(false)
     }
@@ -71,19 +114,41 @@ export default function ResumePage() {
     setActionLoadingId(resumeId)
 
     try {
+      let backendSuccess = false
       const backendUrl = import.meta.env.VITE_BACKEND_URL || 'http://localhost:8000'
-      const response = await fetch(`${backendUrl}/api/resume/set-primary`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          user_id: user.id,
-          resume_id: resumeId,
-        }),
-      })
 
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}))
-        throw new Error(errorData.detail || 'Could not update primary resume')
+      try {
+        const response = await fetch(`${backendUrl}/api/resume/set-primary`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            user_id: user.id,
+            resume_id: resumeId,
+          }),
+        })
+        if (response.ok) {
+          backendSuccess = true
+        }
+      } catch {
+        // Backend offline or unreachable
+      }
+
+      // If backend was not reached, update Supabase directly
+      if (!backendSuccess) {
+        await supabase
+          .from('resumes')
+          .update({ is_primary: false })
+          .eq('user_id', user.id)
+
+        await supabase
+          .from('resumes')
+          .update({ is_primary: true })
+          .eq('id', resumeId)
+
+        await supabase
+          .from('profiles')
+          .update({ primary_resume_id: resumeId })
+          .eq('id', user.id)
       }
 
       // Update state locally
@@ -110,15 +175,50 @@ export default function ResumePage() {
     setIsDeleting(true)
 
     try {
+      let backendSuccess = false
       const backendUrl = import.meta.env.VITE_BACKEND_URL || 'http://localhost:8000'
-      const response = await fetch(
-        `${backendUrl}/api/resume/${deleteTarget.id}?user_id=${user.id}`,
-        { method: 'DELETE' }
-      )
 
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}))
-        throw new Error(errorData.detail || 'Failed to delete resume')
+      try {
+        const response = await fetch(
+          `${backendUrl}/api/resume/${deleteTarget.id}?user_id=${user.id}`,
+          { method: 'DELETE' }
+        )
+        if (response.ok) {
+          backendSuccess = true
+        }
+      } catch {
+        // Backend offline
+      }
+
+      if (!backendSuccess) {
+        // Direct Supabase deletion
+        const storagePath = deleteTarget.storage_path || deleteTarget.file_path
+        if (storagePath) {
+          try {
+            await supabase.storage.from('resumes').remove([storagePath])
+          } catch (e) {
+            console.warn('Storage remove error:', e)
+          }
+        }
+
+        await supabase.from('resumes').delete().eq('id', deleteTarget.id)
+
+        if (deleteTarget.is_primary) {
+          const { data: remaining } = await supabase
+            .from('resumes')
+            .select('id')
+            .eq('user_id', user.id)
+            .order('created_at', { ascending: false })
+            .limit(1)
+
+          if (remaining && remaining.length > 0) {
+            const newPrimaryId = remaining[0].id
+            await supabase.from('resumes').update({ is_primary: true }).eq('id', newPrimaryId)
+            await supabase.from('profiles').update({ primary_resume_id: newPrimaryId }).eq('id', user.id)
+          } else {
+            await supabase.from('profiles').update({ primary_resume_id: null }).eq('id', user.id)
+          }
+        }
       }
 
       toast.success('Resume deleted successfully.')
