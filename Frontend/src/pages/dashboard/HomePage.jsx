@@ -11,6 +11,7 @@ import {
   ArrowRight,
   ExternalLink,
   ChevronDown,
+  AlertCircle,
 } from 'lucide-react'
 import WelcomeBanner from '../../components/dashboard/WelcomeBanner'
 import PlatformSelector from '../../components/jobs/PlatformSelector'
@@ -34,11 +35,12 @@ export default function HomePage() {
   const [jobs, setJobs] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
+  const [syncWarning, setSyncWarning] = useState(null)
   const [isSyncing, setIsSyncing] = useState(false)
   const [lastFetchedAt, setLastFetchedAt] = useState(null)
   const [sortBy, setSortBy] = useState('match_score')
 
-  // Selected platforms for multi-select (default: all 6 platforms selected)
+  // Selected platforms for multi-select (default: all supported platforms selected)
   const [selectedPlatforms, setSelectedPlatforms] = useState(
     SUPPORTED_PLATFORMS.map((p) => p.id)
   )
@@ -68,29 +70,49 @@ export default function HomePage() {
         const result = await getJobsForUser(user?.id, forceRefresh)
         if (result.error && (!result.jobs || result.jobs.length === 0)) {
           setError(result.error)
+          setSyncWarning(null)
+          setJobs([])
         } else {
           setJobs(result.jobs || [])
           setLastFetchedAt(result.lastFetchedAt)
 
-          if (forceRefresh) {
-            toast.success('Synced latest matching opportunities with Supabase!')
-            // Add to activity stream
-            setRecentActivities((prev) => [
-              {
-                id: `sync-${Date.now()}`,
-                title: 'Synced job discovery feed',
-                desc: `Updated verified listings across 6 platforms`,
-                time: 'Just now',
-                icon: RefreshCw,
-                iconColor: 'text-indigo-400 bg-indigo-500/10 border-indigo-500/20',
-              },
-              ...prev.slice(0, 4),
-            ])
+          // Check if fallback was returned due to live API call failure
+          if (result.isFallback || (result.error && result.jobs && result.jobs.length > 0)) {
+            const warnMsg = result.error || 'Live search could not finish'
+            setSyncWarning({
+              message: warnMsg,
+              cachedDate: result.lastFetchedAt,
+            })
+            if (forceRefresh) {
+              toast.error(`Live sync failed: ${warnMsg}. Displaying previously cached listings.`)
+            }
+          } else {
+            setSyncWarning(null)
+            if (forceRefresh) {
+              if (result.fromCache) {
+                toast.info('Listings are up to date (served from cache).')
+              } else {
+                toast.success('Synced latest matching opportunities with Supabase!')
+                // Add to activity stream
+                setRecentActivities((prev) => [
+                  {
+                    id: `sync-${Date.now()}`,
+                    title: 'Synced job discovery feed',
+                    desc: `Updated verified listings across 4 platforms`,
+                    time: 'Just now',
+                    icon: RefreshCw,
+                    iconColor: 'text-indigo-400 bg-indigo-500/10 border-indigo-500/20',
+                  },
+                  ...prev.slice(0, 4),
+                ])
+              }
+            }
           }
         }
       } catch (err) {
         console.error('Error fetching jobs:', err)
         setError(err.message || 'Failed to fetch jobs from database.')
+        setSyncWarning(null)
       } finally {
         setLoading(false)
         setIsSyncing(false)
@@ -286,6 +308,31 @@ export default function HomePage() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         {/* Left Column: Platform Selector & Top Job Matches (lg:col-span-8 or xl:col-span-9) */}
         <div className="lg:col-span-8 xl:col-span-8 space-y-6">
+          {/* Live Sync Incomplete / Fallback Banner */}
+          {syncWarning && (
+            <div className="p-3.5 rounded-xl border border-amber-500/30 bg-amber-500/10 text-amber-200 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <AlertCircle className="w-4 h-4 text-amber-400 shrink-0" />
+                <div>
+                  <p className="font-semibold text-amber-300">
+                    Live API sync could not complete ({syncWarning.message})
+                  </p>
+                  <p className="text-amber-400/80 text-[11px] mt-0.5">
+                    Displaying cached listings{syncWarning.cachedDate ? ` from ${new Date(syncWarning.cachedDate).toLocaleDateString()} ${new Date(syncWarning.cachedDate).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : ' from previous session'}.
+                  </p>
+                </div>
+              </div>
+              <button
+                onClick={() => loadJobs(true)}
+                disabled={isSyncing}
+                className="px-3 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border border-amber-500/30 font-medium text-xs shrink-0 flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin' : ''}`} />
+                {isSyncing ? 'Syncing...' : 'Retry Live Sync'}
+              </button>
+            </div>
+          )}
+
           {/* Selectable Job Platform Cards with Multiple Select Option (Matches Reference Screenshot) */}
           <PlatformSelector
             selectedPlatforms={selectedPlatforms}

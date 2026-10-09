@@ -42,14 +42,14 @@ This document strictly defines the definitive feature list for the AI Job Applic
 - [ ] User must complete critical fields (basic profile detail, education , skill , experience(in years) ,projects) before auto-apply is available
 - [ ] Profile page is auto-populated from extracted data with tab-based UI (Profile, Skills, Work Exp, Education, Other)
 - [ ] All fields are editable — user can update any data
-- [ ] Save button persists changes back to Supabase , every time save button helps to sync latest matchd jobs
+- [ ] Save button persists changes back to Supabase (job sync is triggered via the Sync Jobs button on Home/Jobs or when job preferences change in the sidebar)
 
 ## ### FEATURE 5: Dashboard Layout
 - [x] Fixed left sidebar navigation with:
   - [x] Logo at top (AppliBot)
   - [x] Side Navigation: Home, Profile, Resume, Jobs, Application Status.
   ** the home page and jobs show synced jobs in complementary ways:
-     - Home: Synced top matching jobs in list view with multi-select platform cards (Greenhouse, Lever, Workable, Wellfound, Naukri, Indeed; LinkedIn excluded), profile completeness tracking, and recent activity timeline (no stats cards).
+     - Home: Synced top matching jobs in list view with multi-select platform cards (Greenhouse, Indeed, Naukri, Glassdoor; LinkedIn excluded; Lever, Workable, Wellfound removed from UI), profile completeness tracking, and recent activity timeline (no stats cards).
      - Jobs: Full jobs directory in list view with keyword search, platform filter, job type & experience filters, and sorting.
   **Application Status** has two sub-pages: saved jobs and applied jobs
   - [x] Bottom section: Billing/Credits (120/300 credits remaining), Profile Settings
@@ -61,14 +61,14 @@ This document strictly defines the definitive feature list for the AI Job Applic
 - [x] Backend external job search API integration via **jobs-search-api.p.rapidapi.com** (RapidAPI)
   - [x] Backend reads user profile (skills, experience_years, job_categories, preferred_location, job_type_preference) and builds dynamic search query
   - [x] Calls POST /getjobs with India-specific fields (country_indeed, location, site_name)
-  - [x] Queries reliable RapidAPI job aggregators: indeed, naukri, glassdoor (lever/wellfound excluded from RapidAPI query to prevent provider crashes)
+  - [x] Queries reliable RapidAPI job aggregators (indeed, naukri, glassdoor) and integrates Greenhouse public board discovery (listing platforms: greenhouse, indeed, naukri, glassdoor)
   - [x] FastAPI router: POST /api/jobs/search, GET /api/jobs, PATCH /api/jobs/{id}/save, PATCH /api/jobs/{id}/apply
-- [x] Caching logic: Frontend checks Supabase jobs table; uses cache if fetched within 6 hours; backend re-syncs if older; 24-hour retention (stale rows purged by backend)
-- [x] Scraped/synced jobs saved to Supabase `jobs` table with application-level URL deduplication per user
+- [x] Caching logic: Frontend checks Supabase jobs table; uses cache if fetched within 6 hours; backend re-syncs if older; 24-hour retention (stale rows purged by backend). Graceful fallback with visible alert banner if live API sync cannot complete.
+- [x] Scraped/synced jobs saved to Supabase `jobs` table with application-level URL deduplication per user and timestamp refresh on repeat matches
 - [x] Each job record: `id`, `user_id`, `platform`, `title`, `company`, `company_logo`, `location`, `salary`, `job_type`, `experience_level`, `description`, `tags` (JSONB), `match_score`, `job_url`, `source_url`, `applied_status` (boolean), `saved_status` (boolean), `fetched_at`, `created_at`
 - [x] Match score computed from skill keyword overlap (0-100, scaled 60-99)
 - [x] Frontend Job List / Browse Jobs page shows all matched jobs with search, sort by, and filters
-- [x] Jobs filtered by selectable platform cards & badges (Greenhouse, Lever, Workable, Wellfound, Naukri, Indeed; LinkedIn is excluded per specification)
+- [x] Jobs filtered by selectable platform cards & badges (Greenhouse, Indeed, Naukri, Glassdoor; LinkedIn is excluded per specification)
 - [x] **Job Preferences Card** in Home page right sidebar: users can set preferred_location and job_type_preference, auto-saved to profiles table
 - [x] Sync Jobs button shows last-synced timestamp; triggers force-refresh which calls backend → API
 

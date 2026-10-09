@@ -73,15 +73,15 @@ Base project structure is set up. Frontend (React/Vite) and Backend (FastAPI) sc
 
 ### Phase 7: Home & Jobs Dashboard UI
 - [x] Modern Home Page dashboard (`HomePage.jsx`) with Welcome Banner and real-time Supabase sync
-- [x] Multi-select Platform Cards component (`PlatformSelector.jsx`) covering Greenhouse, Lever, Workable, Wellfound, Naukri, and Indeed (LinkedIn excluded)
+- [x] Multi-select Platform Cards component (`PlatformSelector.jsx`) updated to Greenhouse, Indeed, Naukri, and Glassdoor (Lever, Workable, and Wellfound removed from UI; LinkedIn excluded)
 - [x] Top Job Matches list with match score ordering and empty/skeleton states
 - [x] Right Sidebar (`HomeRightSidebar.jsx`) with dynamic Profile Completeness checklist and Recent Activity timeline (no stats cards)
 - [x] Full Jobs / Browse page (`JobsPage.jsx`) with keyword search, platform multi-filtering, type/experience filters, and sort options
 - [x] Unified Job Card (`JobCard.jsx`) with company logo, title, company, location, salary in LPA in Rs (₹), job type, experience level, tags, platform badge, match percentage, progress bar, Apply Now button, and Save bookmark button
 - [x] "Did you apply?" Application Confirmation Modal (`ApplyConfirmationModal.jsx`) prompting candidate after external portal opens
 - [x] Saved Jobs page (`SavedJobsPage.jsx`) and Applied Jobs page (`AppliedJobsPage.jsx`) wired to Supabase
-- [x] 6-hour caching logic with Supabase database (`jobsService.js`), 24-hour retention window, and manual sync capability
-- [x] Backend job search service (`job_search.py` + `jobs.py`) connected to RapidAPI `jobs-search-api.p.rapidapi.com`, fetching real listings into Supabase
+- [x] 6-hour caching logic with Supabase database (`jobsService.js`), 24-hour retention window, fallback alerting banner for live sync failures, and manual sync capability
+- [x] Backend job search service (`job_search.py` + `jobs.py`) connected to RapidAPI `jobs-search-api.p.rapidapi.com` (Indeed, Naukri, Glassdoor) + Greenhouse public board discovery, persisting real listings into Supabase with automatic timestamp refresh on repeat matches
 
 ---
 

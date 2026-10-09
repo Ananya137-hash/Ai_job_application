@@ -42,8 +42,8 @@ export default function PlatformSelector({
       </div>
 
       {/* Grid of Platform Cards + "All Boards" Card */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-7 gap-2.5">
-        {/* 1 to 6. Individual Platform Cards */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2.5">
+        {/* 1 to 4. Individual Platform Cards */}
         {SUPPORTED_PLATFORMS.map((platform) => {
           const isSelected =
             !isAllSelected &&

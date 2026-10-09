@@ -92,7 +92,7 @@ export default function HomeRightSidebar({
     {
       id: 'act-1',
       title: 'Discovered high-match jobs',
-      desc: 'Synced fresh openings on Greenhouse & Lever',
+      desc: 'Synced fresh openings on Greenhouse & Glassdoor',
       time: 'Just now',
       icon: Sparkles,
       iconColor: 'text-indigo-400 bg-indigo-500/10 border-indigo-500/20',

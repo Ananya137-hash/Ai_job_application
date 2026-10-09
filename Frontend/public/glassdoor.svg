@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+  <rect width="120" height="120" rx="24" fill="#0CAA41" />
+  <!-- Glassdoor Classic Square-G Symbol -->
+  <g transform="translate(26, 26)">
+    <!-- Outer bracket/frame -->
+    <path d="M12 8 L56 8 C60.4 8 64 11.6 64 16 L64 52 C64 56.4 60.4 60 56 60 L12 60 C7.6 60 4 56.4 4 52 L4 16 C4 11.6 7.6 8 12 8 Z" fill="none" stroke="#FFFFFF" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+    <!-- Inner opening mimicking the Glassdoor door/window -->
+    <path d="M38 34 L64 34" stroke="#FFFFFF" stroke-width="8" stroke-linecap="round"/>
+    <circle cx="34" cy="34" r="5" fill="#FFFFFF" />
+  </g>
+</svg>

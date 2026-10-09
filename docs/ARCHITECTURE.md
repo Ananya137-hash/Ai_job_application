@@ -68,46 +68,54 @@ AI_job_application/
 │   ├── app/
 │   │   ├── __init__.py
 │   │   ├── database.py                # Supabase client initialization
-│   │   └── config.py                  # (future) Configuration management
-│   ├── .env                           # Backend secrets (SUPABASE_URL, SERVICE_ROLE_KEY, JSEARCH_API_KEY, OPENAI_API_KEY)
+│   │   ├── routers/                   # FastAPI route modules (jobs, profile, resume)
+│   │   │   ├── jobs.py
+│   │   │   ├── profile.py
+│   │   │   └── resume.py
+│   │   └── services/                  # Business logic services
+│   │       └── job_search.py          # RapidAPI + Greenhouse job discovery service
+│   ├── .env                           # Backend secrets (SUPABASE_URL, SERVICE_ROLE_KEY, RAPIDAPI_JOB_SEARCH_KEY, OPENAI_API_KEY)
 │   ├── main.py                        # FastAPI entry point with CORS
 │   └── requirements.txt               # Python dependencies
 ├── Frontend/
 │   ├── node_modules/                  # npm packages (not committed)
 │   ├── public/                        # Static assets (favicons, platform logos)
 │   │   ├── favicon.svg
-│   │   ├── Indeed.png, naukri.png, wellfound.png, etc.
+│   │   ├── greenhouse.svg, indeed.png, naukri.png, glassdoor.svg
 │   ├── src/
 │   │   ├── assets/                    # Images, fonts, static resources
 │   │   ├── components/                # Reusable React components
+│   │   │   ├── dashboard/             # WelcomeBanner, HomeRightSidebar, etc.
+│   │   │   ├── jobs/                  # JobCard, PlatformSelector, ApplyConfirmationModal, etc.
 │   │   │   └── ui/                    # shadcn/ui components (DO NOT MODIFY)
 │   │   ├── context/                   # React Context providers
 │   │   │   └── AuthContext.jsx        # Authentication context
 │   │   ├── hooks/                     # Custom React hooks
 │   │   │   └── use-mobile.ts          # Mobile detection hook
 │   │   ├── lib/                       # Utility functions
+│   │   │   ├── platforms.js           # Supported platform definitions (Greenhouse, Indeed, Naukri, Glassdoor)
 │   │   │   ├── utils.ts               # shadcn utility (cn function)
-│   │   │   ├── formatSalary.js        # Salary formatting helper
-│   │   │   ├── client.ts              # (DEPRECATED - do not use, use supabaseClient.js)
-│   │   │   └── server.ts              # (DEPRECATED - do not use, Next.js remnant)
+│   │   │   └── formatSalary.js        # Salary formatting helper
 │   │   ├── middleware/                # Route protection middleware
 │   │   │   └── authMiddleware.jsx     # Auth guard for protected routes
 │   │   ├── pages/                     # Page-level components
 │   │   │   ├── dashboard/             # Dashboard sub-pages
-│   │   │   │   ├── ApplicationStatus.jsx
-│   │   │   │   ├── ApplicationTracker.jsx
-│   │   │   │   ├── BillingCredits.jsx
-│   │   │   │   ├── Jobs.jsx
-│   │   │   │   ├── Overview.jsx
-│   │   │   │   ├── Profile.jsx
-│   │   │   │   ├── Resume.jsx
-│   │   │   │   ├── SavedJobs.jsx
-│   │   │   │   └── Settings.jsx
+│   │   │   │   ├── ApplicationStatusPage.jsx
+│   │   │   │   ├── AppliedJobsPage.jsx
+│   │   │   │   ├── BillingCreditsPage.jsx
+│   │   │   │   ├── HomePage.jsx
+│   │   │   │   ├── JobsPage.jsx
+│   │   │   │   ├── ProfilePage.jsx
+│   │   │   │   ├── ProfileSettingsPage.jsx
+│   │   │   │   ├── ResumePage.jsx
+│   │   │   │   └── SavedJobsPage.jsx
 │   │   │   ├── AuthCallback.jsx
 │   │   │   ├── Dashboard.jsx
 │   │   │   ├── LandingPage.jsx
 │   │   │   ├── SignIn.jsx
 │   │   │   └── SignUp.jsx
+│   │   ├── services/                  # Frontend services
+│   │   │   └── jobsService.js         # Jobs caching, sync, save, and apply service
 │   │   ├── App.jsx                    # Root component with routing
 │   │   ├── App.css                    # Global styles
 │   │   ├── index.css                  # Tailwind directives

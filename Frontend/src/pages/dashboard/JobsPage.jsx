@@ -13,6 +13,7 @@ import {
   Sparkles,
   Building2,
   Layers,
+  AlertCircle,
 } from 'lucide-react'
 import JobCard from '../../components/jobs/JobCard'
 import JobCardSkeleton from '../../components/jobs/JobCardSkeleton'
@@ -33,6 +34,7 @@ export default function JobsPage() {
   const [jobs, setJobs] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
+  const [syncWarning, setSyncWarning] = useState(null)
   const [isSyncing, setIsSyncing] = useState(false)
   const [lastFetchedAt, setLastFetchedAt] = useState(null)
 
@@ -58,26 +60,42 @@ export default function JobsPage() {
         const result = await getJobsForUser(user?.id, forceRefresh)
         if (result.error && (!result.jobs || result.jobs.length === 0)) {
           setError(result.error)
+          setSyncWarning(null)
+          setJobs([])
         } else {
           setJobs(result.jobs || [])
           setLastFetchedAt(result.lastFetchedAt)
 
-          if (forceRefresh) {
-            if (result.fromCache) {
-              toast.info('Jobs are up-to-date (served from cache).')
-            } else {
-              toast.success(
-                `Fetched ${result.jobs?.length || 0} fresh jobs from job platforms!`
-              )
+          // Check if fallback was returned due to live API call failure
+          if (result.isFallback || (result.error && result.jobs && result.jobs.length > 0)) {
+            const warnMsg = result.error || 'Live search could not finish'
+            setSyncWarning({
+              message: warnMsg,
+              cachedDate: result.lastFetchedAt,
+            })
+            if (forceRefresh) {
+              toast.error(`Live sync failed: ${warnMsg}. Displaying previously cached listings.`)
             }
-            if (result.warning) {
-              toast.warning(`API note: ${result.warning}`)
+          } else {
+            setSyncWarning(null)
+            if (forceRefresh) {
+              if (result.fromCache) {
+                toast.info('Jobs are up-to-date (served from cache).')
+              } else {
+                toast.success(
+                  `Fetched ${result.jobs?.length || 0} fresh jobs from job platforms!`
+                )
+              }
+              if (result.warning) {
+                toast.warning(`API note: ${result.warning}`)
+              }
             }
           }
         }
       } catch (err) {
         console.error('Error fetching jobs:', err)
         setError(err.message || 'Failed to load jobs.')
+        setSyncWarning(null)
       } finally {
         setLoading(false)
         setIsSyncing(false)
@@ -236,7 +254,7 @@ export default function JobsPage() {
             Browse Jobs
           </h1>
           <p className="text-sm text-slate-400 mt-1">
-            Explore verified opportunities across Greenhouse, Lever, Workable, Wellfound, Naukri, and Indeed.
+            Explore verified opportunities across Greenhouse, Indeed, Naukri, and Glassdoor.
           </p>
         </div>
 
@@ -257,6 +275,31 @@ export default function JobsPage() {
           </button>
         </div>
       </div>
+
+      {/* Live Sync Incomplete / Fallback Banner */}
+      {syncWarning && (
+        <div className="p-3.5 rounded-xl border border-amber-500/30 bg-amber-500/10 text-amber-200 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <AlertCircle className="w-4 h-4 text-amber-400 shrink-0" />
+            <div>
+              <p className="font-semibold text-amber-300">
+                Live API sync could not finish ({syncWarning.message})
+              </p>
+              <p className="text-amber-400/80 text-[11px] mt-0.5">
+                Displaying cached listings{syncWarning.cachedDate ? ` from ${new Date(syncWarning.cachedDate).toLocaleDateString()} ${new Date(syncWarning.cachedDate).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : ' from previous session'}.
+              </p>
+            </div>
+          </div>
+          <button
+            onClick={() => loadJobs(true)}
+            disabled={isSyncing}
+            className="px-3 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border border-amber-500/30 font-medium text-xs shrink-0 flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin' : ''}`} />
+            {isSyncing ? 'Syncing...' : 'Retry Live Sync'}
+          </button>
+        </div>
+      )}
 
       {/* Search & Filter Bar Container */}
       <div className="bg-slate-900/80 border border-slate-800/80 rounded-2xl p-4 sm:p-5 shadow-lg space-y-4">

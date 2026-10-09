@@ -72,6 +72,7 @@ export async function getJobsForUser(userId, forceRefresh = false) {
           return {
             jobs: validJobs,
             fromCache: true,
+            isFallback: false,
             lastFetchedAt: new Date(latestFetchedAt).toISOString(),
           }
         }
@@ -107,7 +108,7 @@ export async function getJobsForUser(userId, forceRefresh = false) {
     const lastFetchedAt = json.data?.last_fetched_at || new Date().toISOString()
     const fromCache = json.data?.from_cache || false
 
-    return { jobs, fromCache, lastFetchedAt, warning: json.warning }
+    return { jobs, fromCache, isFallback: false, lastFetchedAt, warning: json.warning }
   } catch (err) {
     console.error('Error fetching jobs from backend:', err)
 
@@ -119,18 +120,29 @@ export async function getJobsForUser(userId, forceRefresh = false) {
         .eq('user_id', userId)
         .order('match_score', { ascending: false })
 
+      // Calculate actual latest fetched timestamp from existing rows
+      const timestamps = (fallback || [])
+        .map((j) => (j.fetched_at ? new Date(j.fetched_at).getTime() : 0))
+        .filter((t) => t > 0)
+      const actualLatestFetchedAt =
+        timestamps.length > 0
+          ? new Date(Math.max(...timestamps)).toISOString()
+          : null
+
       return {
         jobs: fallback || [],
         fromCache: true,
-        lastFetchedAt: new Date().toISOString(),
+        isFallback: true,
+        lastFetchedAt: actualLatestFetchedAt,
         error: err.message,
       }
-    } catch {
+    } catch (fallbackDbErr) {
       return {
         jobs: [],
         fromCache: false,
-        lastFetchedAt: new Date().toISOString(),
-        error: err.message,
+        isFallback: true,
+        lastFetchedAt: null,
+        error: err.message || fallbackDbErr.message,
       }
     }
   }

@@ -14,6 +14,7 @@ import os
 import logging
 import re
 import json
+import asyncio
 from datetime import datetime, timezone, timedelta
 from typing import Optional
 
@@ -32,11 +33,22 @@ RAPIDAPI_HOST = "jobs-search-api.p.rapidapi.com"
 from dotenv import load_dotenv
 load_dotenv()
 
-PLATFORM_SITE_NAMES = [
+# Supported listing platforms for job discovery in AppliBot AI
+LISTING_PLATFORMS = [
+    "greenhouse",
     "indeed",
     "naukri",
     "glassdoor",
 ]
+
+# RapidAPI aggregator site names (RapidAPI supports indeed, naukri, glassdoor)
+RAPIDAPI_SITE_NAMES = [
+    "indeed",
+    "naukri",
+    "glassdoor",
+]
+
+PLATFORM_SITE_NAMES = RAPIDAPI_SITE_NAMES
 
 # Job-type keyword → API job_type value
 JOB_TYPE_MAP = {
@@ -141,7 +153,21 @@ def _normalise_job(raw: dict, user_id: str, fetched_at: str) -> Optional[dict]:
 
     # Platform detection
     site = (raw.get("site") or raw.get("job_publisher") or "").lower().strip()
-    platform = site if site else "indeed"
+    job_url_lower = job_url.lower()
+    source_url_lower = (raw.get("company_url") or "").lower()
+
+    if "greenhouse.io" in job_url_lower or "greenhouse.io" in source_url_lower or "greenhouse" in site:
+        platform = "greenhouse"
+    elif "glassdoor" in site or "glassdoor" in job_url_lower:
+        platform = "glassdoor"
+    elif "naukri" in site or "naukri" in job_url_lower:
+        platform = "naukri"
+    elif "indeed" in site or "indeed" in job_url_lower:
+        platform = "indeed"
+    elif site:
+        platform = site
+    else:
+        platform = "indeed"
 
     # Logo
     company_logo = (
@@ -362,6 +388,94 @@ def _build_search_payload(profile: dict) -> dict:
 
 
 # ──────────────────────────────────────────────────────────────────────────────
+# Helper: fetch direct Greenhouse jobs from tech company boards
+# ──────────────────────────────────────────────────────────────────────────────
+GREENHOUSE_COMPANIES = [
+    ("gitlab", "GitLab"),
+    ("canonical", "Canonical"),
+    ("elastic", "Elastic"),
+    ("docker", "Docker"),
+    ("stripe", "Stripe"),
+]
+
+
+async def _fetch_greenhouse_jobs(
+    search_term: str,
+    location: str,
+    user_id: str,
+    fetched_at: str,
+    user_skills: list,
+    max_results: int = 10,
+) -> list:
+    """Fetch matching jobs directly from Greenhouse public boards API."""
+    keywords = [k.lower().strip() for k in re.split(r"[\s,]+", search_term or "") if len(k) > 2]
+    skills_lower = [str(s).lower() for s in user_skills if s]
+    target_terms = set(keywords + skills_lower[:5])
+
+    gh_jobs = []
+    try:
+        async with httpx.AsyncClient(timeout=8.0) as client:
+            tasks = [
+                client.get(f"https://boards-api.greenhouse.io/v1/boards/{slug}/jobs")
+                for slug, _ in GREENHOUSE_COMPANIES
+            ]
+            responses = await asyncio.gather(*tasks, return_exceptions=True)
+
+            for (slug, default_company), resp in zip(GREENHOUSE_COMPANIES, responses):
+                if isinstance(resp, Exception) or resp.status_code != 200:
+                    continue
+                try:
+                    data = resp.json()
+                except Exception:
+                    continue
+                raw_list = data.get("jobs") or []
+                for item in raw_list:
+                    title = (item.get("title") or "").strip()
+                    loc_info = item.get("location") or {}
+                    loc_name = (loc_info.get("name") if isinstance(loc_info, dict) else str(loc_info)) or "Remote"
+                    url = (item.get("absolute_url") or "").strip()
+                    if not title or not url:
+                        continue
+
+                    title_lower = title.lower()
+                    loc_lower = loc_name.lower()
+                    matches_term = any(t in title_lower for t in target_terms) or not target_terms
+                    is_loc_match = ("remote" in loc_lower or "india" in loc_lower or "any" in loc_lower or location.lower() in loc_lower)
+
+                    if matches_term and is_loc_match:
+                        company_name = item.get("company_name") or default_company
+                        match_score = _compute_match_score({"title": title, "description": ""}, user_skills)
+                        gh_jobs.append({
+                            "user_id": user_id,
+                            "platform": "greenhouse",
+                            "title": title,
+                            "company": company_name,
+                            "company_logo": "/greenhouse.svg",
+                            "location": loc_name,
+                            "salary": "Best in Industry",
+                            "job_type": "Full-time" if "intern" not in title_lower else "Internship",
+                            "experience_level": "0-1 yr",
+                            "description": f"{title} at {company_name}. Direct Greenhouse tech opening.",
+                            "tags": [t for t in target_terms if t in title_lower][:5] or ["Tech", "Engineering"],
+                            "match_score": match_score,
+                            "job_url": url,
+                            "source_url": url,
+                            "applied_status": False,
+                            "saved_status": False,
+                            "fetched_at": fetched_at,
+                            "created_at": fetched_at,
+                        })
+                        if len(gh_jobs) >= max_results:
+                            break
+                if len(gh_jobs) >= max_results:
+                    break
+    except Exception as e:
+        logger.warning("Greenhouse boards fetch encountered error: %s", e)
+
+    return gh_jobs
+
+
+# ──────────────────────────────────────────────────────────────────────────────
 # Main public function
 # ──────────────────────────────────────────────────────────────────────────────
 async def fetch_and_cache_jobs(
@@ -483,6 +597,23 @@ async def fetch_and_cache_jobs(
             job["match_score"] = _compute_match_score(raw, user_skills)
             normalised.append(job)
 
+    # ── Also fetch Greenhouse jobs directly from company boards ──────────────
+    try:
+        gh_jobs = await _fetch_greenhouse_jobs(
+            search_term=payload.get("search_term", ""),
+            location=payload.get("location", "India"),
+            user_id=user_id,
+            fetched_at=fetched_at,
+            user_skills=user_skills,
+        )
+        for gh in gh_jobs:
+            if gh["job_url"] not in seen_urls:
+                seen_urls.add(gh["job_url"])
+                normalised.append(gh)
+        logger.info("Added %d Greenhouse jobs for user %s", len(gh_jobs), user_id)
+    except Exception as gh_err:
+        logger.warning("Could not include Greenhouse board jobs: %s", gh_err)
+
     if not normalised:
         logger.warning("No normalisable jobs returned from API")
         return {
@@ -500,28 +631,38 @@ async def fetch_and_cache_jobs(
     except Exception as e:
         logger.warning("Could not purge stale jobs: %s", e)
 
-    # ── 6. Persist unique jobs to Supabase ────────────────────────────────────
-    # Avoid Postgres ON CONFLICT constraint error (42P10) by checking existing URLs
+    # ── 6. Persist unique jobs & refresh fetched_at for existing rows in Supabase ─
     try:
         existing_res = (
             supabase_client.table("jobs")
-            .select("job_url")
+            .select("id, job_url")
             .eq("user_id", user_id)
             .execute()
         )
-        existing_urls = {
-            r["job_url"] for r in (existing_res.data or []) if r.get("job_url")
+        existing_map = {
+            r["job_url"]: r["id"] for r in (existing_res.data or []) if r.get("job_url")
         }
 
-        new_jobs = [j for j in normalised if j["job_url"] not in existing_urls]
+        new_jobs = [j for j in normalised if j["job_url"] not in existing_map]
+        existing_jobs = [j for j in normalised if j["job_url"] in existing_map]
 
         if new_jobs:
             supabase_client.table("jobs").insert(new_jobs).execute()
             logger.info("Inserted %d new jobs for user %s", len(new_jobs), user_id)
-        else:
-            logger.info("All %d fetched jobs already exist for user %s", len(normalised), user_id)
+
+        # Refresh fetched_at and match_score for already existing jobs so they don't remain stale
+        for existing in existing_jobs:
+            job_id = existing_map.get(existing["job_url"])
+            if job_id:
+                try:
+                    supabase_client.table("jobs").update({
+                        "fetched_at": fetched_at,
+                        "match_score": existing.get("match_score", 75),
+                    }).eq("id", job_id).execute()
+                except Exception as update_err:
+                    logger.debug("Could not refresh fetched_at for job %s: %s", job_id, update_err)
     except Exception as e:
-        logger.error("Failed to insert jobs to Supabase: %s", e)
+        logger.error("Failed to persist jobs to Supabase: %s", e)
 
     # ── 7. Return all valid rows within 24-h window ───────────────────────────
     try:

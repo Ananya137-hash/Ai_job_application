@@ -75,10 +75,9 @@ async def search_jobs(
             supabase.table("profiles")
             .select("*")
             .eq("id", user_id)
-            .maybeSingle()
             .execute()
         )
-        profile = profile_resp.data or {}
+        profile = profile_resp.data[0] if (profile_resp.data and len(profile_resp.data) > 0) else {}
     except Exception as e:
         logger.error("Failed to fetch profile for user %s: %s", user_id, e)
         profile = {}

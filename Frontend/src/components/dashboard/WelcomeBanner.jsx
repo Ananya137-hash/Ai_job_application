@@ -63,8 +63,8 @@ export default function WelcomeBanner({
           {/* Subtitle */}
           <p className="mt-2 text-sm sm:text-base text-slate-300 leading-relaxed">
             Your AI agent actively analyzes matching opportunities across{' '}
-            <strong className="text-slate-100 font-semibold">Greenhouse, Lever, Workable, Wellfound, Naukri,</strong> and{' '}
-            <strong className="text-slate-100 font-semibold">Indeed</strong>. 
+            <strong className="text-slate-100 font-semibold">Greenhouse, Indeed, Naukri,</strong> and{' '}
+            <strong className="text-slate-100 font-semibold">Glassdoor</strong>.{' '}
             Review your top matches below or browse the full directory.
           </p>
 
