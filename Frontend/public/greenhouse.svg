@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+  <rect width="120" height="120" rx="24" fill="#059669" />
+  <!-- Greenhouse Sprout / Leaf Symbol -->
+  <g transform="translate(24, 22)">
+    <!-- Base Pot / Stem -->
+    <path d="M36 72 C36 72, 34 50, 36 38 C38 26, 36 12, 36 12" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" fill="none" />
+    <!-- Left Leaf -->
+    <path d="M36 44 C20 44, 10 32, 10 22 C10 12, 22 14, 36 32" fill="#FFFFFF" fill-opacity="0.95" />
+    <!-- Right Leaf -->
+    <path d="M36 34 C52 34, 62 22, 62 12 C62 2, 50 4, 36 22" fill="#FFFFFF" fill-opacity="0.95" />
+    <!-- Top Sprout -->
+    <circle cx="36" cy="12" r="5" fill="#34D399" />
+  </g>
+</svg>

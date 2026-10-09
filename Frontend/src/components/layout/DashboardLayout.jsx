@@ -1,9 +1,12 @@
-import React from 'react'
+import React, { useState, useEffect } from 'react'
 import { Outlet } from 'react-router-dom'
 import { SidebarProvider, SidebarInset } from '../ui/sidebar'
 import { TooltipProvider } from '../ui/tooltip'
 import AppSidebar from './AppSidebar'
 import DashboardHeader from './DashboardHeader'
+import OnboardingModal from '../onboarding/OnboardingModal'
+import { useAuth } from '../../context/AuthContext'
+import { supabase } from '../../supabaseClient'
 
 // Helper function to read the sidebar state cookie
 function getSidebarCookie() {
@@ -14,6 +17,60 @@ function getSidebarCookie() {
 
 export default function DashboardLayout({ children }) {
   const defaultOpen = getSidebarCookie()
+  const { user, profile, loading } = useAuth()
+  const [showOnboarding, setShowOnboarding] = useState(false)
+  const [checkingOnboarding, setCheckingOnboarding] = useState(true)
+
+  useEffect(() => {
+    let isMounted = true
+
+    async function evaluateOnboarding() {
+      if (loading || !user) {
+        if (isMounted) setCheckingOnboarding(false)
+        return
+      }
+
+      // If user profile has already completed onboarding
+      if (profile?.has_completed_onboarding) {
+        if (isMounted) {
+          setShowOnboarding(false)
+          setCheckingOnboarding(false)
+        }
+        return
+      }
+
+      // Check if user already has an uploaded resume in Supabase
+      try {
+        const { data: resumes, error } = await supabase
+          .from('resumes')
+          .select('id')
+          .eq('user_id', user.id)
+          .limit(1)
+
+        if (!error && resumes && resumes.length > 0) {
+          if (isMounted) {
+            setShowOnboarding(false)
+            setCheckingOnboarding(false)
+          }
+          return
+        }
+      } catch (err) {
+        console.warn('Error checking resumes for onboarding gating:', err)
+      }
+
+      // User has not completed onboarding and has no resumes uploaded
+      if (isMounted) {
+        setShowOnboarding(true)
+        setCheckingOnboarding(false)
+      }
+    }
+
+    evaluateOnboarding()
+
+    return () => {
+      isMounted = false
+    }
+  }, [user, profile, loading])
 
   return (
     <SidebarProvider
@@ -30,16 +87,22 @@ export default function DashboardLayout({ children }) {
           <div className="fixed top-[-5%] left-1/4 w-[600px] h-[300px] bg-indigo-600/10 rounded-full blur-[140px] pointer-events-none z-0" />
           <div className="fixed top-[20%] right-[-5%] w-[400px] h-[400px] bg-violet-600/10 rounded-full blur-[130px] pointer-events-none z-0" />
 
-          {/* Collapsible Sidebar (Supports icon-only collapsed and expanded states) */}
+          {/* Collapsible Sidebar */}
           <AppSidebar />
 
-          {/* Main Inset with Header and Page Canvas */}
+          {/* Main Inset with Header and Page Content */}
           <SidebarInset className="bg-transparent flex-1 flex flex-col min-w-0 relative z-10 overflow-x-hidden">
             <DashboardHeader />
             <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
               {children || <Outlet />}
             </main>
           </SidebarInset>
+
+          {/* Non-closable Onboarding Modal for First-time Users */}
+          <OnboardingModal
+            isOpen={showOnboarding && !checkingOnboarding}
+            onComplete={() => setShowOnboarding(false)}
+          />
         </div>
       </TooltipProvider>
     </SidebarProvider>

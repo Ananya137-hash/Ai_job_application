@@ -38,7 +38,7 @@ Build a comprehensive system that automates the job application workflow. The us
 - **Frontend:** React (JavaScript) + Vite + Tailwind CSS v4 + shadcn/ui + Lucide Icons + Recharts
 - **Backend:** Python + FastAPI (lightweight, async, ideal for AI tasks)
 - **Database & Auth:** Supabase (PostgreSQL + Authentication + Blob Storage for resumes)
-- **Job Discovery:** JSearch API (via RapidAPI) or brave api  — aggregates LinkedIn, Indeed, Glassdoor, ZipRecruiter
+- **Job Discovery:** RapidAPI (`jobs-search-api.p.rapidapi.com` for Indeed, Naukri, Glassdoor) + Greenhouse public boards API
 - **AI/LLM:** OpenAI / Claude — for resume parsing, profile extraction, cover letter generation
 - **Browser Automation:** Browserbase — cloud headless browser for auto-applying to jobs
 - **Version Control:** Git + GitHub
@@ -47,7 +47,7 @@ Build a comprehensive system that automates the job application workflow. The us
 - Resume upload and automated profile data extraction via AI.
 - Automated missing profile data notifications.
 - suggest jobs from different platforms based on user preffered roles
-- Automated job search across multiple platforms using JSearch API.
+- Automated job search across multiple platforms using RapidAPI (Indeed, Naukri, Glassdoor) & Greenhouse boards.
 - Form auto-filling capability via headless browser automation (Browserbase).
 - Visual Kanban-style dashboard for application status tracking.
 - User preference management for job matching and application control.

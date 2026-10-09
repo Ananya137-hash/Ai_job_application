@@ -36,9 +36,10 @@ app.add_middleware(
 )
 
 # Register Routers
-from app.routers import resume, profile
+from app.routers import resume, profile, jobs
 app.include_router(resume.router)
 app.include_router(profile.router)
+app.include_router(jobs.router)
 
 
 @app.get("/", tags=["Health"])

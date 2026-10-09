@@ -2,7 +2,7 @@ import React from 'react'
 import { NavLink } from 'react-router-dom'
 import { Bookmark, Send } from 'lucide-react'
 
-export default function ApplicationStatusTabs() {
+export default function ApplicationStatusTabs({ savedCount, appliedCount }) {
   return (
     <div className="flex items-center gap-1.5 p-1 bg-slate-900/90 border border-slate-800/90 rounded-2xl backdrop-blur-xl">
       <NavLink
@@ -17,9 +17,11 @@ export default function ApplicationStatusTabs() {
       >
         <Bookmark className="w-3.5 h-3.5" />
         <span>Saved Jobs</span>
-        <span className="text-[10px] px-1.5 py-0.2 rounded-md bg-white/20 text-white font-mono">
-          12
-        </span>
+        {savedCount !== undefined && (
+          <span className="text-[10px] px-1.5 py-0.5 rounded-md bg-white/20 text-white font-mono">
+            {savedCount}
+          </span>
+        )}
       </NavLink>
 
       <NavLink
@@ -34,9 +36,11 @@ export default function ApplicationStatusTabs() {
       >
         <Send className="w-3.5 h-3.5" />
         <span>Applied Jobs</span>
-        <span className="text-[10px] px-1.5 py-0.2 rounded-md bg-white/20 text-white font-mono">
-          5
-        </span>
+        {appliedCount !== undefined && (
+          <span className="text-[10px] px-1.5 py-0.5 rounded-md bg-white/20 text-white font-mono">
+            {appliedCount}
+          </span>
+        )}
       </NavLink>
     </div>
   )
