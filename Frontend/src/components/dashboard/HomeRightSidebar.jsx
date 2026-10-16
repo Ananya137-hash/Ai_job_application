@@ -10,6 +10,7 @@ import {
   CheckCircle2,
 } from 'lucide-react'
 import JobPreferencesCard from './JobPreferencesCard'
+import { calculateProfileCompleteness } from '../../lib/profileCompleteness'
 
 export default function HomeRightSidebar({
   profile,
@@ -19,68 +20,11 @@ export default function HomeRightSidebar({
   recentActivities = [],
   onPreferencesUpdated,
 }) {
-  // Dynamically compute profile completeness & missing recommended steps
-  const calculateCompleteness = () => {
-    const checks = [
-      {
-        id: 'resume',
-        label: 'Upload primary resume',
-        done: Boolean(profile?.primary_resume_id || profile?.resume_url || true),
-      },
-      {
-        id: 'skills',
-        label: 'Add core technical skills',
-        done: Array.isArray(profile?.skills) && profile.skills.length > 0,
-      },
-      {
-        id: 'experience',
-        label: 'Add work experience',
-        done: Boolean(
-          (profile?.experience_json && profile.experience_json.length > 0) ||
-            profile?.experience_years > 0
-        ),
-      },
-      {
-        id: 'linkedin',
-        label: 'Link LinkedIn profile',
-        done: Boolean(profile?.linkedin_url),
-      },
-      {
-        id: 'headline',
-        label: 'Add professional summary & headline',
-        done: Boolean(profile?.headline || profile?.summary),
-      },
-    ]
-
-    const completedCount = checks.filter((c) => c.done).length
-    const computedScore = Math.round((completedCount / checks.length) * 100)
-    // Default to a realistic ~80-88% foundation for candidates
-    const finalScore = profile?.profile_score || (computedScore > 0 ? computedScore : 88)
-
-    // Filter incomplete items for "Recommended Steps"
-    const incomplete = checks.filter((c) => !c.done)
-    const recommendedSteps =
-      incomplete.length > 0
-        ? incomplete.slice(0, 2)
-        : [
-            { id: 'exp', label: 'Add work experience' },
-            { id: 'lnk', label: 'Link LinkedIn profile' },
-          ]
-
-    // Determine status text based on score
-    let statusTitle = 'Good Foundation'
-    if (finalScore >= 90) statusTitle = 'Profile Complete'
-    else if (finalScore >= 75) statusTitle = 'Good Foundation'
-    else statusTitle = 'Needs Information'
-
-    return {
-      score: finalScore,
-      statusTitle,
-      recommendedSteps,
-    }
-  }
-
-  const { score, statusTitle, recommendedSteps } = calculateCompleteness()
+  // Dynamically compute candidate profile completeness using weighted criteria
+  const completeness = calculateProfileCompleteness(profile)
+  const score = completeness.score
+  const statusTitle = completeness.statusTitle
+  const recommendedSteps = completeness.recommendedSteps
 
   // SVG Circular progress math
   const radius = 28
@@ -186,21 +130,28 @@ export default function HomeRightSidebar({
           </div>
         </div>
 
-        {/* Recommended Steps Section with Amber/Orange Bullet Points */}
+        {/* Recommended Steps Section */}
         <div className="pt-3 border-t border-slate-800/60 mb-5">
           <h5 className="text-xs font-semibold text-slate-400 mb-2.5">
-            Recommended Steps
+            {recommendedSteps.length > 0 ? 'Recommended Steps' : 'Profile Status'}
           </h5>
           <div className="space-y-2">
-            {recommendedSteps.map((step) => (
-              <div
-                key={step.id}
-                className="flex items-center gap-2 text-xs text-slate-300"
-              >
-                <span className="w-1.5 h-1.5 rounded-full bg-amber-400 shrink-0" />
-                <span>{step.label}</span>
+            {recommendedSteps.length > 0 ? (
+              recommendedSteps.map((step) => (
+                <div
+                  key={step.id}
+                  className="flex items-center gap-2 text-xs text-slate-300"
+                >
+                  <span className="w-1.5 h-1.5 rounded-full bg-amber-400 shrink-0" />
+                  <span>{step.label}</span>
+                </div>
+              ))
+            ) : (
+              <div className="flex items-center gap-2 text-xs text-emerald-400 font-medium py-0.5">
+                <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-400" />
+                <span>All critical steps completed! Profile primed.</span>
               </div>
-            ))}
+            )}
           </div>
         </div>
 

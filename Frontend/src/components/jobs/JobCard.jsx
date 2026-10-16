@@ -34,7 +34,7 @@ export default function JobCard({
   const tags = Array.isArray(job.tags)
     ? job.tags
     : typeof job.tags === 'string'
-    ? (() => {
+      ? (() => {
         try {
           const parsed = JSON.parse(job.tags)
           return Array.isArray(parsed) ? parsed : []
@@ -42,7 +42,7 @@ export default function JobCard({
           return job.tags.split(',').map((t) => t.trim()).filter(Boolean)
         }
       })()
-    : []
+      : []
 
   // Alignment text based on match score
   const getAlignmentText = (score) => {
@@ -89,11 +89,7 @@ export default function JobCard({
 
   const handleApplyNow = (e) => {
     e.stopPropagation()
-    // 1. Open job URL in new tab
-    if (job.job_url) {
-      window.open(job.job_url, '_blank', 'noopener,noreferrer')
-    }
-    // 2. Trigger confirmation dialog flow
+    // Trigger Dual Apply Dialog (Manual vs AI Auto-Apply)
     if (onApplyClick) {
       onApplyClick(job)
     }
@@ -183,16 +179,14 @@ export default function JobCard({
               onClick={handleSaveClick}
               disabled={isSaving}
               aria-label={isCurrentlySaved ? 'Remove from saved' : 'Save job'}
-              className={`p-2 rounded-xl border transition-all duration-200 cursor-pointer ${
-                isCurrentlySaved
+              className={`p-2 rounded-xl border transition-all duration-200 cursor-pointer ${isCurrentlySaved
                   ? 'bg-indigo-500/20 border-indigo-500/40 text-indigo-400 shadow-sm'
                   : 'bg-slate-800/80 hover:bg-slate-800 border-slate-700/80 text-slate-400 hover:text-slate-200'
-              }`}
+                }`}
             >
               <Bookmark
-                className={`w-4 h-4 transition-transform duration-200 ${
-                  isCurrentlySaved ? 'fill-indigo-400 scale-105' : ''
-                }`}
+                className={`w-4 h-4 transition-transform duration-200 ${isCurrentlySaved ? 'fill-indigo-400 scale-105' : ''
+                  }`}
               />
             </button>
           </div>
@@ -218,7 +212,7 @@ export default function JobCard({
 
           {/* Salary in LPA in Rupees */}
           <div className="flex items-center gap-1.5 text-emerald-400 bg-emerald-500/5 px-2.5 py-1.5 rounded-xl border border-emerald-500/20 font-semibold">
-            <span className="font-bold text-emerald-400">₹</span>
+            <span className="font-bold text-emerald-400"></span>
             <span className="truncate" title={formattedSalary}>
               {formattedSalary}
             </span>
@@ -281,11 +275,10 @@ export default function JobCard({
           <button
             onClick={handleSaveClick}
             disabled={isSaving}
-            className={`sm:hidden px-3 py-2 rounded-xl text-xs font-medium border flex items-center gap-1.5 transition-colors cursor-pointer ${
-              isCurrentlySaved
+            className={`sm:hidden px-3 py-2 rounded-xl text-xs font-medium border flex items-center gap-1.5 transition-colors cursor-pointer ${isCurrentlySaved
                 ? 'bg-indigo-500/20 text-indigo-400 border-indigo-500/30'
                 : 'bg-slate-800 text-slate-300 border-slate-700'
-            }`}
+              }`}
           >
             <Bookmark
               className={`w-3.5 h-3.5 ${isCurrentlySaved ? 'fill-current' : ''}`}
@@ -293,12 +286,12 @@ export default function JobCard({
             {isCurrentlySaved ? 'Saved' : 'Save'}
           </button>
 
-          {/* Primary Apply Now Button */}
+          {/* Primary Apply Action Button */}
           <button
             onClick={handleApplyNow}
             className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 via-indigo-500 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white font-medium text-xs sm:text-sm shadow-lg shadow-indigo-950/50 hover:shadow-indigo-900/40 transition-all duration-200 cursor-pointer group/btn"
           >
-            <span>Apply Now</span>
+            <span>Open Job URL to Apply</span>
             <ExternalLink className="w-3.5 h-3.5 transition-transform group-hover/btn:translate-x-0.5 group-hover/btn:-translate-y-0.5" />
           </button>
         </div>

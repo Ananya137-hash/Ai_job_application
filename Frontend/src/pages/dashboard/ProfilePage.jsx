@@ -25,7 +25,14 @@ import {
   Clock,
   Layers,
   Link2,
+  ShieldAlert,
+  ArrowRight,
+  Edit3,
 } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { getMissingInfoApplications, resumeApplication } from '../../services/jobsService'
+import MissingFieldsModal from '../../components/jobs/MissingFieldsModal'
+import { calculateProfileCompleteness } from '../../lib/profileCompleteness'
 
 // Inline SVG icons for external brand links to avoid dependency discrepancies
 function LinkedInIcon(props) {
@@ -73,6 +80,10 @@ export default function ProfilePage() {
   const [isDirty, setIsDirty] = useState(false)
   const [skillInput, setSkillInput] = useState('')
   const [roleInput, setRoleInput] = useState('')
+  const [missingInfoApps, setMissingInfoApps] = useState([])
+  const [resumingAppId, setResumingAppId] = useState(null)
+  const [selectedMissingApp, setSelectedMissingApp] = useState(null)
+  const [isMissingModalOpen, setIsMissingModalOpen] = useState(false)
 
   // Form State
   const [formData, setFormData] = useState({
@@ -92,6 +103,9 @@ export default function ProfilePage() {
     education_json: [],
     projects_json: [],
     certifications_json: [],
+    primary_resume_id: null,
+    resume_url: null,
+    has_resume: false,
     profile_score: 0,
   })
 
@@ -146,6 +160,28 @@ export default function ProfilePage() {
       }
 
       if (data) {
+        let primaryResumeId = data.primary_resume_id || null
+        let resumeUrl = data.resume_url || null
+        let hasResume = Boolean(primaryResumeId || resumeUrl)
+
+        if (!hasResume && user?.id) {
+          try {
+            const { data: dbResumes } = await supabase
+              .from('resumes')
+              .select('id, file_path, is_primary')
+              .eq('user_id', user.id)
+
+            if (dbResumes && dbResumes.length > 0) {
+              const primary = dbResumes.find((r) => r.is_primary) || dbResumes[0]
+              primaryResumeId = primary.id
+              resumeUrl = primary.file_path
+              hasResume = true
+            }
+          } catch (resumeErr) {
+            console.warn('Failed to query resumes table:', resumeErr)
+          }
+        }
+
         setFormData({
           full_name: data.full_name || '',
           headline: data.headline || '',
@@ -163,6 +199,9 @@ export default function ProfilePage() {
           education_json: Array.isArray(data.education_json) ? data.education_json : [],
           projects_json: Array.isArray(data.projects_json) ? data.projects_json : [],
           certifications_json: Array.isArray(data.certifications_json) ? data.certifications_json : [],
+          primary_resume_id: primaryResumeId,
+          resume_url: resumeUrl,
+          has_resume: hasResume,
           profile_score: data.profile_score || 0,
         })
         setIsDirty(false)
@@ -181,9 +220,39 @@ export default function ProfilePage() {
     }
   }, [user?.id, user?.email, authProfile])
 
+  // Load any applications blocked on missing profile info
+  const loadMissingInfo = useCallback(async () => {
+    if (!user?.id) return
+    const apps = await getMissingInfoApplications()
+    setMissingInfoApps(apps || [])
+  }, [user?.id])
+
   useEffect(() => {
     loadProfile()
-  }, [loadProfile])
+    loadMissingInfo()
+  }, [loadProfile, loadMissingInfo])
+
+  // Resume paused auto-apply after candidate updates profile fields
+  const handleResumeApplication = async (appId) => {
+    setResumingAppId(appId)
+    try {
+      // 1. First save candidate profile updates
+      await handleSaveProfile()
+      // 2. Call backend resume endpoint
+      const res = await resumeApplication(appId)
+      if (res.success) {
+        toast.success('Profile saved! AI Auto-Apply resumed in background.', { duration: 4000 })
+        // Refresh missing info list
+        setMissingInfoApps((prev) => prev.filter((a) => a.id !== appId))
+      } else {
+        toast.error(res.error || 'Failed to resume application')
+      }
+    } catch (err) {
+      toast.error(err.message || 'Error resuming application')
+    } finally {
+      setResumingAppId(null)
+    }
+  }
 
   // Handle generic input change
   const handleChange = (field, value) => {
@@ -439,6 +508,15 @@ export default function ProfilePage() {
         certifications_json: formData.certifications_json,
       }
 
+      // Compute dynamic profile score across weighted criteria
+      const computedScore = calculateProfileCompleteness({
+        ...payload,
+        primary_resume_id: formData.primary_resume_id || null,
+        resume_url: formData.resume_url || null,
+        has_resume: formData.has_resume || false,
+      }).score
+      payload.profile_score = computedScore
+
       let backendSaved = false
       try {
         const response = await fetch(`${backendUrl}/api/profile/${user.id}`, {
@@ -449,9 +527,8 @@ export default function ProfilePage() {
 
         if (response.ok) {
           const result = await response.json()
-          if (result.data?.profile_score !== undefined) {
-            setFormData((prev) => ({ ...prev, profile_score: result.data.profile_score }))
-          }
+          const finalScore = result.data?.profile_score !== undefined ? result.data.profile_score : computedScore
+          setFormData((prev) => ({ ...prev, profile_score: finalScore }))
           backendSaved = true
         }
       } catch (backendErr) {
@@ -469,6 +546,7 @@ export default function ProfilePage() {
           })
 
         if (dbErr) throw dbErr
+        setFormData((prev) => ({ ...prev, profile_score: computedScore }))
       }
 
       toast.success('Profile saved successfully! Target roles updated.')
@@ -507,19 +585,116 @@ export default function ProfilePage() {
     )
   }
 
-  // Profile completeness score presentation
-  const score = formData.profile_score || 0
-  const getScoreBadge = () => {
-    if (score >= 90) return { label: 'Top Candidate', color: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/30' }
-    if (score >= 70) return { label: 'Strong Profile', color: 'text-indigo-400 bg-indigo-500/10 border-indigo-500/30' }
-    if (score >= 50) return { label: 'Intermediate', color: 'text-amber-400 bg-amber-500/10 border-amber-500/30' }
-    return { label: 'Needs Information', color: 'text-rose-400 bg-rose-500/10 border-rose-500/30' }
-  }
-
-  const scoreBadge = getScoreBadge()
+  // Dynamic candidate profile completeness calculation
+  const liveCompleteness = calculateProfileCompleteness(formData)
+  const score = liveCompleteness.score
+  const scoreBadge = liveCompleteness.badge
 
   return (
     <div className="space-y-8 animate-in fade-in duration-300 pb-16">
+      {/* 0. Missing Profile Info Alert Banner (Triggers when AI Auto-Apply is paused) */}
+      {missingInfoApps.length > 0 && (
+        <div className="p-5 sm:p-6 rounded-3xl bg-gradient-to-r from-amber-500/10 via-rose-500/10 to-amber-500/5 border border-amber-500/30 backdrop-blur-xl shadow-xl shadow-amber-950/20 space-y-4">
+          <div className="flex items-start justify-between gap-4">
+            <div className="flex items-start gap-3.5">
+              <div className="w-10 h-10 rounded-2xl bg-amber-500/20 border border-amber-500/30 flex items-center justify-center text-amber-400 shrink-0 shadow-inner mt-0.5">
+                <ShieldAlert className="w-5 h-5 animate-pulse" />
+              </div>
+              <div>
+                <div className="flex items-center gap-2">
+                  <h3 className="text-base font-bold text-white">
+                    Action Required: Application Paused ({missingInfoApps.length} Pending)
+                  </h3>
+                  <span className="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30 text-[10px] font-bold uppercase tracking-wider">
+                    Missing Profile Info
+                  </span>
+                </div>
+                <p className="text-xs text-slate-300 mt-1 leading-relaxed">
+                  Our AI Agent scanned the required form fields on the employer portal and detected missing applicant information. Complete the fields below, then resume the automation.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {/* Missing fields breakdown per paused job */}
+          <div className="space-y-3 pt-1">
+            {missingInfoApps.map((app) => {
+              const missingList = app.missing_fields || ['Phone Number']
+              return (
+                <div
+                  key={app.id}
+                  className="p-4 rounded-2xl bg-slate-950/70 border border-amber-500/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5"
+                >
+                  <div className="space-y-1.5 min-w-0">
+                    <div className="text-xs font-semibold text-slate-200">
+                      Required for: <span className="text-amber-300">{app.platform || 'Target Job Board'}</span> Application
+                    </div>
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <span className="text-xs text-slate-400">Missing fields:</span>
+                      {missingList.map((field, idx) => (
+                        <span
+                          key={idx}
+                          onClick={() => {
+                            if (field.toLowerCase().includes('resume')) {
+                              // Link to resume page
+                            } else {
+                              setActiveTab('personal')
+                            }
+                          }}
+                          className="text-[11px] font-medium px-2.5 py-0.5 rounded-lg bg-rose-500/15 text-rose-300 border border-rose-500/30 cursor-pointer hover:bg-rose-500/25 transition-colors"
+                        >
+                          {field}
+                        </span>
+                      ))}
+                      {missingList.some((f) => f.toLowerCase().includes('resume')) && (
+                        <Link
+                          to="/dashboard/resume"
+                          className="inline-flex items-center gap-1 text-[11px] font-medium px-2.5 py-0.5 rounded-lg bg-indigo-500/15 text-indigo-300 border border-indigo-500/30 hover:bg-indigo-500/25 transition-colors"
+                        >
+                          <span>Go to Resumes Page</span>
+                          <ArrowRight className="w-3 h-3" />
+                        </Link>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2 shrink-0 flex-wrap">
+                    <button
+                      onClick={() => {
+                        setSelectedMissingApp(app)
+                        setIsMissingModalOpen(true)
+                      }}
+                      className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs shadow-md transition-all cursor-pointer"
+                    >
+                      <Edit3 className="w-3.5 h-3.5" />
+                      <span>Fill Missing Data</span>
+                    </button>
+
+                    <button
+                      onClick={() => handleResumeApplication(app.id)}
+                      disabled={resumingAppId === app.id}
+                      className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium text-xs transition-all cursor-pointer shrink-0 disabled:opacity-50"
+                    >
+                      {resumingAppId === app.id ? (
+                        <>
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          <span>Resuming Auto-Apply...</span>
+                        </>
+                      ) : (
+                        <>
+                          <span>Resume Directly</span>
+                          <ArrowRight className="w-3.5 h-3.5" />
+                        </>
+                      )}
+                    </button>
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        </div>
+      )}
+
       {/* Top Banner & Header Card */}
       <div className="relative overflow-hidden rounded-3xl bg-slate-900/90 border border-slate-800 p-6 sm:p-8 backdrop-blur-xl shadow-xl">
         <div className="absolute top-0 right-0 -mt-12 -mr-12 w-96 h-96 bg-indigo-600/10 rounded-full blur-3xl pointer-events-none" />
@@ -1626,6 +1801,24 @@ export default function ProfilePage() {
           </div>
         </div>
       </form>
+
+      {/* Missing Fields Dialog */}
+      <MissingFieldsModal
+        isOpen={isMissingModalOpen}
+        onClose={() => {
+          setIsMissingModalOpen(false)
+          setSelectedMissingApp(null)
+        }}
+        missingFields={selectedMissingApp?.missing_fields || []}
+        applicationId={selectedMissingApp?.id}
+        job={selectedMissingApp?.job}
+        onSaved={async () => {
+          setIsMissingModalOpen(false)
+          setSelectedMissingApp(null)
+          await loadMissingInfo()
+          await loadProfile()
+        }}
+      />
     </div>
   )
 }

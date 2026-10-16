@@ -58,19 +58,37 @@ async def update_profile(user_id: str, payload: ProfileUpdateRequest):
         if isinstance(update_dict.get("job_categories"), list):
             update_dict["job_categories"] = update_dict["job_categories"][:5]
         
+        # Fetch existing profile data to merge fields for accurate score calculation
+        existing_profile = {}
+        try:
+            curr_res = supabase.table("profiles").select("*").eq("id", user_id).maybe_single().execute()
+            if curr_res.data:
+                existing_profile = curr_res.data
+        except Exception as fe:
+            logger.warning(f"Note fetching existing profile: {fe}")
+
+        merged = {**existing_profile, **update_dict}
+
         # Build dictionary for score calculation
         calc_data = {
-            "full_name": update_dict.get("full_name", ""),
-            "email": update_dict.get("email", ""),
-            "phone": update_dict.get("phone", ""),
-            "headline": update_dict.get("headline", ""),
-            "summary": update_dict.get("summary", ""),
-            "location": update_dict.get("location", ""),
-            "skills": update_dict.get("skills", []),
-            "experience": update_dict.get("experience_json", []),
-            "education": update_dict.get("education_json", []),
-            "projects": update_dict.get("projects_json", []),
-            "certifications": update_dict.get("certifications_json", [])
+            "full_name": merged.get("full_name", ""),
+            "email": merged.get("email", ""),
+            "phone": merged.get("phone", ""),
+            "headline": merged.get("headline", ""),
+            "summary": merged.get("summary", ""),
+            "location": merged.get("location", ""),
+            "skills": merged.get("skills", []),
+            "experience_json": merged.get("experience_json", []),
+            "experience_years": merged.get("experience_years", 0),
+            "education_json": merged.get("education_json", []),
+            "projects_json": merged.get("projects_json", []),
+            "certifications_json": merged.get("certifications_json", []),
+            "primary_resume_id": merged.get("primary_resume_id"),
+            "resume_url": merged.get("resume_url"),
+            "linkedin_url": merged.get("linkedin_url", ""),
+            "github_url": merged.get("github_url", ""),
+            "website": merged.get("website", ""),
+            "portfolio_url": merged.get("portfolio_url", ""),
         }
         
         update_dict["profile_score"] = calculate_profile_score(calc_data)
