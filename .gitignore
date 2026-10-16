@@ -17,7 +17,7 @@ env/
 # Node / React
 Frontend/node_modules/
 Frontend/dist/
-
+Frontend/bin/
 # IDE / Editor
 .vscode/
 .idea/

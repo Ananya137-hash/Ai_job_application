@@ -273,3 +273,230 @@ export async function getAppliedJobs(userId) {
     return []
   }
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Resilient Backend Fetch Helper (handles Windows IPv6 localhost vs 127.0.0.1)
+// ─────────────────────────────────────────────────────────────────────────────
+async function _fetchBackend(path, options = {}) {
+  try {
+    return await fetch(`${BACKEND_URL}${path}`, options)
+  } catch (err) {
+    if (BACKEND_URL.includes('localhost:8000')) {
+      const fallbackUrl = BACKEND_URL.replace('localhost:8000', '127.0.0.1:8000')
+      return await fetch(`${fallbackUrl}${path}`, options)
+    }
+    throw err
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Job Application Automation APIs (AI Auto-Apply & FastAPI BackgroundTasks)
+// ─────────────────────────────────────────────────────────────────────────────
+
+/**
+ * Queue an application for automated AI submission via FastAPI BackgroundTasks and Browserbase.
+ */
+export async function queueAutoApply(jobId, userId) {
+  if (!jobId) return { success: false, error: 'Job ID is required' }
+  try {
+    const token = await _getAccessToken()
+    if (!token) throw new Error('Authentication required. Please sign in.')
+
+    const resp = await _fetchBackend('/api/applications/queue', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ job_id: jobId, apply_method: 'auto' }),
+    })
+
+    const data = await resp.json()
+    if (!resp.ok) {
+      return { success: false, error: data.detail || 'Failed to queue application', status: resp.status }
+    }
+
+    if (data.status === 'missing_info' || data.data?.status === 'missing_info') {
+      return {
+        success: false,
+        status: 'missing_info',
+        missing_fields: data.data?.missing_fields || data.missing_fields || [],
+        application_id: data.data?.application_id || data.application_id,
+        message: data.message,
+        data: data.data
+      }
+    }
+
+    if (data.status === 'needs_review' || data.data?.status === 'needs_review') {
+      return {
+        success: false,
+        status: 'needs_review',
+        application_id: data.data?.application_id || data.application_id,
+        reason: data.data?.reason || data.message || 'Portal requires personal login or verification.',
+        message: data.message,
+        data: data.data
+      }
+    }
+
+    return { success: true, data: data.data }
+  } catch (err) {
+    console.error('queueAutoApply error:', err)
+    return { success: false, error: err.message }
+  }
+}
+
+/**
+ * Save missing candidate fields directly to database and resume/submit application.
+ */
+export async function saveMissingFieldsAndResume(applicationId, fieldsData) {
+  if (!applicationId) return { success: false, error: 'Application ID is required' }
+  try {
+    const token = await _getAccessToken()
+    if (!token) throw new Error('Authentication required')
+
+    const resp = await _fetchBackend(`/api/applications/${applicationId}/complete-missing`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ fields_data: fieldsData }),
+    })
+    const data = await resp.json()
+    if (!resp.ok) {
+      return { success: false, error: data.detail || 'Failed to save information and resume' }
+    }
+    return { success: true, message: data.message, data: data.data }
+  } catch (err) {
+    console.error('saveMissingFieldsAndResume error:', err)
+    return { success: false, error: err.message }
+  }
+}
+
+/**
+ * Record a manual application when user opens the external URL in a new tab.
+ */
+export async function recordManualApply(jobId, userId) {
+  if (!jobId) return { success: false }
+  try {
+    const token = await _getAccessToken()
+    if (token) {
+      const resp = await _fetchBackend('/api/applications/manual', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ job_id: jobId }),
+      })
+      if (resp.ok) return { success: true }
+    }
+  } catch (err) {
+    console.warn('Backend manual apply record failed, falling back to direct Supabase:', err)
+  }
+
+  // Fallback to Supabase direct
+  const now = new Date().toISOString()
+  await supabase.from('jobs').update({ applied_status: true }).eq('id', jobId)
+  if (userId) {
+    await supabase.from('applications').insert({
+      user_id: userId,
+      job_id: jobId,
+      status: 'applied',
+      apply_method: 'manual',
+      applied_at: now,
+      notes: JSON.stringify({ method: 'manual', applied_at: now }),
+    })
+  }
+  return { success: true }
+}
+
+/**
+ * Fetch current hourly rate limit for AI auto-apply (3 jobs/hour).
+ */
+export async function getAutoApplyRateLimit() {
+  try {
+    const token = await _getAccessToken()
+    if (!token) return { limit: 3, used: 0, remaining: 3, allowed: true }
+
+    const resp = await _fetchBackend('/api/applications/rate-limit', {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+    if (resp.ok) {
+      const json = await resp.json()
+      return json.data || { limit: 3, used: 0, remaining: 3, allowed: true }
+    }
+  } catch (err) {
+    console.warn('Error fetching rate limit:', err)
+  }
+  return { limit: 3, used: 0, remaining: 3, allowed: true }
+}
+
+/**
+ * Fetch any applications blocked because of missing profile information.
+ */
+export async function getMissingInfoApplications() {
+  try {
+    const token = await _getAccessToken()
+    if (!token) return []
+
+    const resp = await _fetchBackend('/api/applications/missing-info', {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+    if (resp.ok) {
+      const json = await resp.json()
+      return json.data || []
+    }
+  } catch (err) {
+    console.warn('Error fetching missing info applications:', err)
+  }
+  return []
+}
+
+/**
+ * Resume auto-apply task after user completes missing profile fields.
+ */
+export async function resumeApplication(applicationId) {
+  if (!applicationId) return { success: false }
+  try {
+    const token = await _getAccessToken()
+    if (!token) throw new Error('Authentication required')
+
+    const resp = await _fetchBackend(`/api/applications/${applicationId}/resume`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+    })
+    const data = await resp.json()
+    if (!resp.ok) {
+      return { success: false, error: data.detail || 'Failed to resume application' }
+    }
+    return { success: true, message: data.message }
+  } catch (err) {
+    console.error('resumeApplication error:', err)
+    return { success: false, error: err.message }
+  }
+}
+
+/**
+ * List all tracked applications for user with status and Browserbase session IDs.
+ */
+export async function getUserApplications() {
+  try {
+    const token = await _getAccessToken()
+    if (!token) return []
+
+    const resp = await _fetchBackend('/api/applications', {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+    if (resp.ok) {
+      const json = await resp.json()
+      return json.data || []
+    }
+  } catch (err) {
+    console.warn('Error getting user applications from backend:', err)
+  }
+  return []
+}

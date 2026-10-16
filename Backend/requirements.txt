@@ -8,3 +8,9 @@ python-multipart
 supabase
 google-genai
 httpx
+browserbase
+stagehand
+playwright
+websockets==16.1.1
+pytest
+

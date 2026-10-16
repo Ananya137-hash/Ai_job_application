@@ -8,7 +8,7 @@ import JobCard from '../../components/jobs/JobCard'
 import JobCardSkeleton from '../../components/jobs/JobCardSkeleton'
 import JobsEmptyState from '../../components/jobs/JobsEmptyState'
 import JobsErrorState from '../../components/jobs/JobsErrorState'
-import ApplyConfirmationModal from '../../components/jobs/ApplyConfirmationModal'
+import DualApplyModal from '../../components/jobs/DualApplyModal'
 import {
   getSavedJobs,
   toggleJobSaved,
@@ -134,13 +134,16 @@ export default function SavedJobsPage() {
         </div>
       )}
 
-      {/* Apply Modal */}
-      <ApplyConfirmationModal
+      {/* Dual Apply Dialog (Manual vs AI Auto-Apply) */}
+      <DualApplyModal
         isOpen={isApplyModalOpen}
         job={activeApplyingJob}
         onClose={() => setIsApplyModalOpen(false)}
-        onConfirmApplied={handleConfirmApplied}
-        onSaveJob={(j) => handleSaveToggle(j, true)}
+        onAppliedSuccess={(j) => {
+          setJobs((prev) =>
+            prev.map((item) => (item.id === j.id ? { ...item, applied_status: true } : item))
+          )
+        }}
       />
     </div>
   )

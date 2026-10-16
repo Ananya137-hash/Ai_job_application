@@ -207,44 +207,72 @@ def _heuristic_resume_parser(text: str) -> Dict[str, Any]:
 
 def calculate_profile_score(profile: Dict[str, Any]) -> int:
     """
-    Computes candidate profile completeness percentage (0 to 100).
+    Computes candidate profile completeness percentage (0 to 100) across 7 weighted criteria:
+    - Contact Info (20)
+    - Primary Resume (20)
+    - Technical Skills (15)
+    - Headline & Summary (15)
+    - Work Experience (15)
+    - Education (10)
+    - Projects / Links / Certifications (5)
     """
-    score = 10  # Base registration score
+    score = 0
 
-    if profile.get("full_name") and len(profile["full_name"].strip()) > 2:
-        score += 10
-    if profile.get("email") and "@" in profile["email"]:
-        score += 10
-    if profile.get("phone") and len(profile["phone"].strip()) > 5:
+    # 1. Contact Information (20 points max, 5 each)
+    if profile.get("full_name") and len(str(profile["full_name"]).strip()) > 1:
         score += 5
-    if profile.get("headline") and len(profile["headline"].strip()) > 3:
-        score += 10
-    if profile.get("summary") and len(profile["summary"].strip()) > 20:
-        score += 15
-    if profile.get("location") and len(profile["location"].strip()) > 2:
+    if profile.get("email") and "@" in str(profile["email"]):
         score += 5
-    
-    # Skills scoring
+    if profile.get("phone") and len(str(profile["phone"]).strip()) > 5:
+        score += 5
+    if profile.get("location") and len(str(profile["location"]).strip()) > 1:
+        score += 5
+
+    # 2. Primary Resume (20 points)
+    if profile.get("primary_resume_id") or profile.get("resume_url") or profile.get("resume_file_path"):
+        score += 20
+
+    # 3. Core Technical Skills (15 points max)
     skills = profile.get("skills") or []
-    if len(skills) >= 5:
-        score += 15
-    elif len(skills) >= 2:
+    if isinstance(skills, list):
+        if len(skills) >= 3:
+            score += 15
+        elif len(skills) > 0:
+            score += 8
+
+    # 4. Professional Headline & Summary (15 points max: 7 + 8)
+    if profile.get("headline") and len(str(profile["headline"]).strip()) > 3:
+        score += 7
+    if profile.get("summary") and len(str(profile["summary"]).strip()) > 15:
         score += 8
 
-    # Experience scoring
-    exp = profile.get("experience") or []
-    if len(exp) > 0:
+    # 5. Work Experience (15 points)
+    exp = profile.get("experience_json") or profile.get("experience") or []
+    exp_years = profile.get("experience_years") or 0
+    try:
+        exp_years_num = float(exp_years)
+    except Exception:
+        exp_years_num = 0
+
+    if (isinstance(exp, list) and len(exp) > 0) or exp_years_num > 0:
         score += 15
 
-    # Education scoring
-    edu = profile.get("education") or []
-    if len(edu) > 0:
+    # 6. Education (10 points)
+    edu = profile.get("education_json") or profile.get("education") or []
+    if isinstance(edu, list) and len(edu) > 0:
         score += 10
 
-    # Projects or Certifications
-    proj = profile.get("projects") or []
-    cert = profile.get("certifications") or []
-    if len(proj) > 0 or len(cert) > 0:
+    # 7. Projects, Certifications, or Social Links (5 points)
+    proj = profile.get("projects_json") or profile.get("projects") or []
+    cert = profile.get("certifications_json") or profile.get("certifications") or []
+    has_links = bool(
+        (profile.get("linkedin_url") and str(profile["linkedin_url"]).strip()) or
+        (profile.get("github_url") and str(profile["github_url"]).strip()) or
+        (profile.get("website") and str(profile["website"]).strip()) or
+        (profile.get("portfolio_url") and str(profile["portfolio_url"]).strip())
+    )
+    if (isinstance(proj, list) and len(proj) > 0) or (isinstance(cert, list) and len(cert) > 0) or has_links:
         score += 5
 
-    return min(100, score)
+    return min(100, max(0, score))
+
