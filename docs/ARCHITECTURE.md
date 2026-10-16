@@ -5,25 +5,37 @@
 ```mermaid
 flowchart TD
     subgraph Frontend [Frontend - React/Vite]
-        UI[User Interface]
+        UI[User Interface & Dashboards]
         Auth_Context[Auth Context]
+        ApplyDialog[Dual Apply Dialog & Missing Info Modal]
+        StatusPage[Application Status Board]
     end
 
     subgraph Backend [Backend - FastAPI]
-        API[REST API]
-        Services[Business Logic & AI]
+        API[REST API Gateway]
+        Services[Business Logic & AI Extraction]
+        BackgroundTasksRunner[FastAPI BackgroundTasks Runner]
+        ConcurrencyMgr[ConcurrencyManager Locks]
     end
     
     subgraph Supabase [Supabase Database & Auth]
-        DB[(PostgreSQL DB)]
+        DB[(PostgreSQL DB: profiles, jobs, applications, platform_schemas)]
         Auth[Supabase Auth]
-        Storage[Blob Storage]
+        Storage[Blob Storage: Resumes]
     end
 
-    subgraph Third_Party [Third Party APIs]
-        JobSearchAPI[jobs-search-api.p.rapidapi.com]
-        LLM[OpenAI / Claude/gemini]
-        Browserbase[Browserbase]
+    subgraph Third_Party [Third Party Services & Automation]
+        JobSearchAPI[RapidAPI Job Search on  Boards]
+        LLM[OpenAI / Claude / Gemini]
+        Stagehand[Stagehand AI Web Helper]
+        Browserbase[Browserbase Headless Cloud Browser]
+    end
+
+    subgraph Adapters [Platform Adapters]
+        GHAdapter[Greenhouse Adapter]
+        IndeedAdapter[Indeed Adapter]
+        NaukriAdapter[Naukri Adapter]
+        GlassdoorAdapter[Glassdoor Adapter]
     end
 
     UI -->|REST API Calls| API
@@ -31,34 +43,59 @@ flowchart TD
     Auth_Context --> Auth
     
     API -->|Admin Ops (Service Role)| Supabase
-    Services -->|Job Discovery| JSearch
-    Services -->|Extraction & Generation| LLM
-    Services -->|Auto-Apply Automation| Browserbase
+    Services -->|Job Discovery| JobSearchAPI
+    Services -->|Resume Parsing & Field Mapping| LLM
+    
+    %% Application Automation Flow
+    ApplyDialog -->|Queue Auto-Apply| API
+    API -->|Dispatch BackgroundTask| BackgroundTasksRunner
+    BackgroundTasksRunner --> ConcurrencyMgr
+    ConcurrencyMgr --> Adapters
+    Adapters --> Stagehand
+    Stagehand --> Browserbase
+    Browserbase -->|Fetch PDF Resume| Storage 
+    BackgroundTasksRunner -->|Update Live Status: inQueue -> Filling -> Applied| DB
+    DB -->|Realtime / Refresh| StatusPage
+
 ```
 
 ## SECTION 2: End-to-End Workflow
-1. Connect LinkedIn / Upload Resume → Supabase Auth + Supabase Storage
+1. **Connect / Sign In / Upload Resume** → Supabase Auth + Supabase Storage
+   - Sign up / Sign in with email, Google OAuth, or LinkedIn OAuth
+   - Resume stored securely in Supabase Storage bucket (`resumes`)
 
-    AuthUI -->|OAuth Request| LinkedInAPI - or signup using google outh
-    AuthUI -->|Sign In| SupabaseAuth
+2. **Profile Sync + AI Detail Extraction** → Backend (FastAPI) + LLM (Gemini/OpenAI)
+   - PyMuPDF / pdfplumber extracts raw text from PDF/DOCX
+   - LLM transforms text into structured JSON (skills, experience, education, projects, certifications, contact info)
+   - Stored in `profiles` table
 
-2. Profile Sync + Detail Extraction → Backend + LLM
-3. Complete Missing Details → Frontend validation
-    %% Step 2 & 3: Extraction & Completion
-    API -->|Raw Text| Extractor
-    Extractor -->|Parse Text| LLM
-    LLM -->|Structured JSON| Extractor
-    Extractor -->|Save Profile Data| Postgres
-    Postgres -->|Read/Update| ProfileUI
-4. AI Job Search with Browserbase/JSearch → Backend + JSearch API
-5. Job List + Auto/Manual Apply → Backend + Browserbase
-    Dashboard -->|Trigger Search| API
-    API -->|Search Criteria| Scraper
-    Scraper -->|Control Browser| Browser
-    Browser -->|Scrape Jobs| Scraper
-    Scraper -->|Save Jobs| Postgres
+3. **Complete Missing Details & Onboarding Gate** → Frontend Validation
+   - Onboarding modal gates dashboard until resume is uploaded
+   - Completeness score (0-100%) calculated
+   - User reviews and completes essential profile fields
 
-6. Status Tracking + DB Update → Supabase + Frontend Kanban
+4. **AI Job Discovery & Caching** → Backend + RapidAPI / Greenhouse Boards
+   - Syncs jobs matching user profile preferences (location, skills, role)
+   - Cached in Supabase `jobs` table with 6-hour refresh policy
+
+5. **Dual Application & Pre-Validation Check** → Apply Dialog
+   - User clicks **"Apply Now"** on any job card
+   - Choice dialog presents **Apply Manually** vs **Apply Automatically using AI Agent**
+   - **Pre-Apply Validation:** Checks database for required applicant fields (Full Name, Email, Phone Number, Primary Resume, Location, etc.)
+   - If required fields are missing: halts auto-apply, triggers alert banner with MissingField message and option to open **"Complete Missing Information" Dialog** (scrollable dialog with specific height and text inputs), saves fields directly to `profiles` table in database ("Save once, reuse forever"), and resumes/submits application directly
+
+6. **Asynchronous Background Execution & Platform Adapters** → FastAPI BackgroundTasks + Browserbase
+   - Saves record to `applications` table with status `'in_queue'` (or `'missing_info'` if incomplete)
+   - Dispatches background task to **FastAPI BackgroundTasks** with **ConcurrencyManager** strictly enforcing 1 browser task at a time per user
+   - **Browserbase + Stagehand** initializes cloud session and navigates to job URL
+   - **Form Scanner & Field Detection:** Detects input fields, selects, uploads, checkboxes; classifies required vs optional
+   - **Schema Caching:** Saves detected form schema into `platform_schemas` to accelerate future applications
+   - **Platform Adapter:** Executes targeted adapter (Greenhouse, Indeed, Naukri, Glassdoor, generic ATS) to auto-fill applicant data, attach resume from Supabase Storage, and submit.
+   - Updates status board: `in_queue` → `scanning` → `filling` → `applied` (or `needs_review` / `failed`)
+
+7. **Status Tracking & History** → Application Status Page
+   - Real-time status display with status badges: `Applied`, `In Queue`, `Needs Review`, `Missing Info`, `Failed`
+   - User can view history and manually override statuses as interview cycles progress
 
 ## SECTION 3: File Structure
 ```text
@@ -138,7 +175,7 @@ AI_job_application/
 │   └── MEMORY.md
 ├── .gitignore
 ├── README.md
-└── system_architecture.md             # Original architecture doc
+└── system_architecture.md             
 ```
 
 ## SECTION 4: Data Flow Diagrams
@@ -182,53 +219,96 @@ sequenceDiagram
     Frontend-->>User: Display Profile for Review
 ```
 
-### 3. Job Search & Apply Flow
+### 3. Job Application Automation Flow (Chapter 6 & 6.1)
 ```mermaid
 sequenceDiagram
     participant User
-    participant Frontend
-    participant FastAPI
-    participant JSearch
-    participant DB (Supabase)
-    participant Browserbase
+    participant Frontend as Frontend (Apply Dialog / Missing Info Modal)
+    participant FastAPI as Backend (FastAPI)
+    participant DB as Supabase DB
+    participant BackgroundTasks as FastAPI BackgroundTasks
+    participant Stagehand as Browserbase + Stagehand
+    participant Platform as ATS Platform (Greenhouse, Indeed, Naukri, Glassdoor, etc.)
 
-    User->>Frontend: Trigger Job Search
-    Frontend->>FastAPI: Request Job Matches
-    FastAPI->>JSearch: Search Jobs by Profile criteria
-    JSearch-->>FastAPI: Return Job Listings
-    FastAPI->>DB (Supabase): Save Jobs
-    FastAPI-->>Frontend: Return Job List
-    User->>Frontend: Click "Auto-Apply"
-    Frontend->>FastAPI: Trigger Auto-Apply (Job ID)
-    FastAPI->>Browserbase: Execute Headless Application
-    Browserbase-->>FastAPI: Application Status
-    FastAPI->>DB (Supabase): Update Application Status
-    FastAPI-->>Frontend: Success/Failure Response
-    Frontend-->>User: Update Status Tracking UI
+    User->>Frontend: Clicks "Apply Now"
+    Frontend->>Frontend: Opens Dual Apply Dialog (Manual vs Auto-Apply)
+    
+    alt User selects Manual Apply
+        Frontend->>User: Opens Original Job Posting in New Tab
+        Frontend->>DB: Optional Activity Log / Status update
+    else User selects AI Auto-Apply
+        Frontend->>FastAPI: POST /api/applications/queue
+        FastAPI->>DB: Inspect user profile & primary resume against required fields
+        
+        alt Required Information Missing
+            FastAPI-->>Frontend: Return status: 'missing_info' with missing fields list
+            Frontend->>User: Shows Alert banner with MissingField message & "Fill Missing Data" option
+            User->>Frontend: Clicks "Fill Missing Data", inputs missing fields in dialog
+            Frontend->>FastAPI: POST /api/applications/{id}/complete-missing
+            FastAPI->>DB: Saves updates to profiles table ("Save once, reuse forever")
+            FastAPI->>BackgroundTasks: Resume & dispatch auto-apply workflow
+        else All Required Fields Present
+            FastAPI->>DB: Insert application (status: 'in_queue', method: 'auto')
+            FastAPI->>BackgroundTasks: Dispatch background auto-apply task
+        end
 
+        FastAPI-->>Frontend: Return confirmation (Toast)
+        Frontend-->>User: No waiting required — runs asynchronously in background
+        
+        %% Background Execution via FastAPI BackgroundTasks
+        BackgroundTasks->>FastAPI: Run Platform Adapter Job (via ConcurrencyManager)
+        FastAPI->>DB: Update application status: 'scanning'
+        FastAPI->>Stagehand: Initialize Browserbase session + Stagehand AI Helper
+        Stagehand->>Platform: Navigate to Job URL & Inspect Form
+        Stagehand-->>FastAPI: Detect form fields (labels, types, required vs optional)
+        FastAPI->>DB: Cache form structure in platform_schemas table
+        
+        FastAPI->>DB: Update application status: 'filling'
+        FastAPI->>Stagehand: Auto-fill fields from Profile JSON & attach Resume PDF
+        Stagehand->>Platform: Submit Application
+        
+        alt Submission Success
+            Stagehand-->>FastAPI: Success confirmation verified
+            FastAPI->>DB: Update application status: 'applied', applied_at: NOW()
+        else Encountered Complex Unhandled Questions / Failure
+            Stagehand-->>FastAPI: Error or Needs Review required
+            FastAPI->>DB: Update application status: 'needs_review' or 'failed'
+        end
+    end
 ```
 
 ## SECTION 5: Database Schema
-- **auth.users** (managed by Supabase Auth): id, username, email, password , created_at
-- **user_profiles**: id (FK to auth.users), full_name, headline, email, phone, location, summary, skills (text[]), education_json (JSONB), experience_json (JSONB), projects_json (JSONB), certifications (text[]), profile_score (int0-100), resume_url (text), created_at, updated_at , years_experience (int) , preferred_roles(text[]), **preferred_location (text)**, **job_type_preference (text)**
-- **jobs**: id (UUID), user_id (FK), platform, title, company, company_logo, location, salary, job_type, experience_level, description, tags (JSONB), match_score (int), job_url, source_url, applied_status (boolean), saved_status (boolean), fetched_at, created_at. Deduped per user by job_url.
-- **applications**: id (UUID), user_id (FK), job_id (FK), status (enum), applied_at, apply_method (enum: manual/auto_easy_apply/auto_external), source_platform (String - e.g., 'LinkedIn', 'Indeed'),created_at, updated_at
-- **resumes**: id (UUID), user_id (FK), file_name, file_url (Supabase Storage path), file_type, file_size, version, is_active, uploaded_at
+- **auth.users** (managed by Supabase Auth): `id`, `username`, `email`, `password`, `created_at`
+- **user_profiles**: `id` (FK to auth.users), `full_name`, `headline`, `email`, `phone`, `location`, `summary`, `skills` (text[]), `education_json` (JSONB), `experience_json` (JSONB), `projects_json` (JSONB), `certifications` (text[]), `profile_score` (int 0-100), `resume_url` (text), `primary_resume_id` (UUID), `portfolio_url` (text), `work_auth_status` (text, e.g., 'Citizen', 'Visa Sponsorship Required'), `has_completed_onboarding` (boolean), `preferred_roles` (text[]), `preferred_location` (text), `job_type_preference` (text), `created_at`, `updated_at`
+- **jobs**: `id` (UUID), `user_id` (FK), `platform`, `title`, `company`, `company_logo`, `location`, `salary`, `job_type`, `experience_level`, `description`, `tags` (JSONB), `match_score` (int), `job_url`, `source_url`, `applied_status` (boolean), `saved_status` (boolean), `fetched_at`, `created_at`. Deduped per user by job_url.
+- **applications**: `id` (UUID), `user_id` (FK), `job_id` (FK), `platform` (e.g., 'Greenhouse', 'Lever', 'Workable', 'Wellfound', 'Indeed'), `apply_method` (`manual` | `auto`), `status` (Enum: `in_queue`, `scanning`, `missing_info`, `filling`, `applied`, `needs_review`, `failed`), `error_message` (text), `field_mapping_used` (JSONB), `applied_at` (timestamp), `created_at`, `updated_at`
+- **resumes**: `id` (UUID), `user_id` (FK), `file_name`, `file_url` (Supabase Storage path), `file_type`, `file_size`, `version`, `is_primary` (boolean), `parsed_data` (JSONB), `uploaded_at`
+- **platform_schemas** (cached ATS form field maps): `id` (UUID), `platform` (text), `company` (text), `job_url_pattern` (text), `detected_fields_json` (JSONB), `required_fields` (text[]), `updated_at` (timestamp)
 
 ## SECTION 6: API Endpoints
 React frontend will call these endpoints to make the workflow happen:
 
+### Authentication & Profile
 - POST `/api/auth/verify` — verify JWT token from frontend
 - POST `/api/profile/upload-resume` — upload & trigger extraction
 - GET `/api/profile/{user_id}` — get user profile
 - PUT `/api/profile/{user_id}` — update profile
+
+### Job Search & Discovery
 - POST `/api/jobs/search` — fetch jobs via jobs-search-api.p.rapidapi.com (with 6h cache)
 - GET `/api/jobs` — return cached jobs for user (Supabase read-only)
 - PATCH `/api/jobs/{id}/save` — toggle saved_status for a job
-- PATCH `/api/jobs/{id}/apply` — mark job applied + insert into applications table
-- POST `/api/applications/auto-apply` — trigger Browserbase auto-apply
-- PATCH `/api/applications/{id}/status` — update application status
-- GET `/api/applications` — get all applications for user
+- PATCH `/api/jobs/{id}/apply` — mark job applied (manual apply flow)
+
+### Job Application Automation 
+- POST `/api/applications/queue` — enqueue application for AI automation (enforces 3 jobs/hour rate limit, performs pre-apply field check, dispatches FastAPI BackgroundTasks)
+- POST `/api/applications/manual` — record manual application in Supabase when user applies in an external tab
+- GET `/api/applications` — return all candidate applications with joined job details, status badges, and Browserbase session IDs
+- GET `/api/applications/rate-limit` — return current hourly AI auto-apply quota (3 jobs/hour max)
+- GET `/api/applications/missing-info` — list applications paused with status `missing_info`
+- POST `/api/applications/{id}/resume` — resume paused application after completing profile fields
+- POST `/api/applications/{id}/complete-missing` — save missing candidate fields directly to database (`profiles` table) and resume application
+- PATCH `/api/applications/{id}/status` — user manual status override (e.g., moved to Interview/Rejected)
 
 ## SECTION 7: Architectural Rules
 1. UI components MUST NOT contain database logic — database operations belong in services/backend
@@ -245,34 +325,36 @@ React frontend will call these endpoints to make the workflow happen:
 12. API responses MUST follow consistent format: { status, data, error }
 13. Every async operation in the UI MUST have loading and error states
 14. File uploads MUST be validated for type (PDF/DOCX only) and size (max 10MB) before processing
+15. Automation tasks (Browserbase / Stagehand) MUST run asynchronously in background workers (FastAPI BackgroundTasks with ConcurrencyManager) — never block HTTP request threads
 
+---
 
-
- ## Component Breakdown based on Workflow
+## Component Breakdown based on Workflow
 
 ### Step 1: Connect LinkedIn / Upload Resume
-*   **OAuth Authentication:** We will use Supabase Auth's built-in OAuth providers to allow users to sign in with google or  LinkedIn . This gives us basic profile info , or sign up by giving username , email and password manually . 
-
-*   **Resume Upload:** We will use Supabase Storage to securely save the uploaded PDF/DOCX files just after login a new user and as authenticated .
+* **OAuth Authentication:** Supabase Auth built-in OAuth providers (Google / LinkedIn) or email/password signup.
+* **Resume Upload:** Supabase Storage bucket (`resumes`) saves uploaded PDF/DOCX files immediately upon authenticated onboarding.
 
 ### Step 2: Profile Sync + Detail Extraction
-*   **Backend Parsing:** FastAPI receives the uploaded resume. We use a Python library (like `PyMuPDF` or `pdfplumber`) to extract the raw text.
-*   **LLM Extraction:** The raw text is sent to an LLM (OpenAI or Claude) with a prompt instructing it to extract structured data (Name,profile summary, Education/qualifications, Experience, Skills,projects,certifications,location,) and return it in a predictable JSON format.
+* **Backend Parsing:** FastAPI receives resume file, extracts text via PyMuPDF / pdfplumber.
+* **LLM Extraction:** LLM (OpenAI, Claude, Gemini) converts text to standardized JSON schema and saves to `profiles` table.
 
-### Step 3: Complete Missing Details
-*   **Validation Logic:** The React frontend checks the JSON profile data returned from the database. If critical fields (like Skills or Experience) are empty, it renders an alert and a form. and allow user to manually fill the missing details and also suggest some relevant skills and experience based on the profile. 
-*   **Progress Bar:** A simple React state calculation (e.g., `(filled_fields / total_fields) * 100`) displays the "Profile 85% Complete" UI. and also indicate to complete full profile details to get the best results .
+### Step 3: Complete Missing Details & Onboarding Gate
+* **Validation Logic:** Frontend checks extracted JSON profile. Gating modal prevents entering dashboard until resume upload and basic details exist.
+* **Progress Bar:** Profile completeness percentage (0-100%) highlights missing fields and prompts completion.
 
-### Step 4: AI Job Search with Browserbase
-jsearch /brave api helps to search relevant jobs using applicant profile details (skills, years_experience , preffered job roles,location(`always india origin`))
-*   **Orchestration:** FastAPI triggers a Python script that commands Browserbase.
-*   **Scraping:** Browserbase spins up a cloud browser, navigates to Indeed/LinkedIn -job portals/job boards , types in the user's skills/experience/preferred roles/location, and extracts the HTML of job listings.
-*   **Data Cleaning:** The LLM processes the scraped HTML to extract clean job titles, URLs, descriptions, and salary info, experience need , location, postinng date , job type(full-time , part-time , remote , etc) andcompany name, saving them to the Supabase `jobs` table.
+### Step 4: AI Job Search & Discovery
+* Searches relevant jobs based on profile (skills, experience, preferred roles, Indian job market focus).
+* Caches results into Supabase `jobs` table with 6-hour refresh policy and 24-hour cleanup.
 
-### Step 5: Job List + Auto / Manual Apply
-*   **The "Auto Apply" Engine:** This is the most complex backend service. When triggered, FastAPI sends the User Profile and the Job URL to Browserbase. The script tells Browserbase to click "Easy Apply" and uses the LLM to map the user's profile data to the specific form fields on the screen.
-*   **Manual Apply:** The frontend simply opens the job URL in a new tab (`target="_blank"`) and when back ask applied or not yet based on that updates the local `application `status to "applied".
+### Step 5: Job Application Automation
+* **Dual Apply Dialog:** User clicks Apply Now and selects between Manual Apply (opens tab) or Auto-Apply via AI.
+* **Pre-Validation Gate & Missing Fields Dialog:** Verifies required fields in DB. If missing, displays alert banner with "Fill Missing Data" option, opens scrollable "Complete Missing Information" Dialog with specific height, saves updates directly to `profiles`, and resumes/submits application directly.
+* **FastAPI BackgroundTasks:** Queues application with status `in_queue`. Runs asynchronously outside user browser session with ConcurrencyManager enforcing 1 task per candidate.
+* **Browserbase + Stagehand:** Spawns cloud headless session, inspects form elements, detects field types and required flags.
+* **Platform Schemas Caching:** Stores detected ATS field schemas in `platform_schemas` for rapid reuse on identical ATS platforms (Greenhouse, naukri, indeed, glassdoor ).
+* **Platform Adapters:** Auto-fills applicant fields, attaches primary PDF resume from Supabase Storage, handles multi-step questions, and submits.
 
-### Step 6: Status Tracking + DB Update
-*   **Database Updates:** Whether applied manually or via the bot, the backend updates the `status` column in the `applications` table.
-*   **Real-time UI:** The React Kanban board fetches these updates and visually moves the job card to the correct column (Applied, applied , etc.).
+### Step 6: Status Tracking & DB Update
+* **Status Board:** Updates Supabase `applications` table through full status lifecycle (`in_queue` → `scanning` → `filling` → `applied`, `needs_review`, `failed`) .
+* **Application Status Page:** Real-time table displaying applied jobs with color-coded badges, timestamps, and manual status override controls.

@@ -72,25 +72,51 @@ This document strictly defines the definitive feature list for the AI Job Applic
 - [x] **Job Preferences Card** in Home page right sidebar: users can set preferred_location and job_type_preference, auto-saved to profiles table
 - [x] Sync Jobs button shows last-synced timestamp; triggers force-refresh which calls backend → API
 
-## ### FEATURE 7: Auto Apply + Manual Apply
-- [ ] TWO application modes — user always chooses:
-  **Auto Apply (via Browserbase):**
-  - [ ] LinkedIn Easy Apply: Browserbase opens job, clicks Easy Apply, submits
-  - [ ] External Job URL: Browserbase opens external site, auto-fills form, submits
-  - [ ] User's profile data used to fill form fields
-  **Manual Apply:**
-  - [ ] Opens job link in a new browser tab
-  - [ ] User reviews job details
-  - [ ] Applies manually at their own pace
-  - [ ] Can Save or Skip
-- [ ] User is ALWAYS in control — "You choose. You control. We assist."
+## ### FEATURE 7: Job Application Automation (Manual & AI Auto-Apply)
+- [x] **Dual Application Modal:**
+  - [x] Triggered by clicking "Open Job URL to Apply" (or "Apply Now") on any job card
+  - [x] Choice dialog presents two distinct paths:
+    - [x] **Apply Manually:** Opens original job posting URL in a new tab; records manual application in Supabase
+    - [x] **Apply Automatically using AI Agent:** Initiates automated validation and background processing queue
+  - [x] **Hourly Rate Limiting:** Enforces maximum of 3 AI auto-apply jobs per hour per user with live quota tracking in UI and backend 429 enforcement to prevent platform flagging
 
-## ### FEATURE 8: Application Status Tracking
-- [ ] Every applied job gets tracked in `applications` table
-- [ ] Status states: Applied, Application Sent, In Review, Under Review, Interview, Interview Scheduled, Rejected, Not Selected, Follow-up, Need Follow-up
-- [ ] Status automatically updated when auto-apply completes
-- [ ] Manual status updates via UI (drag-and-drop Kanban or dropdown)
-- [ ] All data is secure and private (Row Level Security)
+- [x] **Pre-Apply Profile Validation & Missing Info Gate:**
+  - [x] Form scanner inspects required applicant fields (Full Name, Email, Phone Number, Primary Resume, etc.)
+  - [x] Compares required fields with user's saved profile and primary resume
+  - [x] If required fields are missing: halts automation, updates status to `Missing Profile Info` (`missing_info`), displays missing fields alert banner in Dual Apply modal, Profile section, and Application Status board
+  - [x] **Missing Fields Dialog Modal:** User clicks "Fill Missing Data" to open a scrollable dialog with specific height containing text inputs for all missing fields
+  - [x] Saves entered information directly to database (`profiles` table) so submission can use it directly
+  - [x] Once all required fields are available, automatically proceeds to submission
+
+- [x] **Asynchronous Task Queue (FastAPI BackgroundTasks):**
+  - [x] Creates entry in `applications` table with status `in_queue`
+  - [x] Immediate UI feedback: toast confirms *"Added to Queue! Browserbase is scanning the form in the background."*
+  - [x] Dispatches background execution to native **FastAPI BackgroundTasks** runner
+  - [x] Strictly serial execution (`ConcurrencyManager` with per-user lock) to avoid race conditions, conflicts, and rate-limit issues
+  - [x] Decoupled from user session: user does not need to stay on the page while the automation runs
+
+- [x] **Platform Adapters & Browser Automation (Browserbase + Stagehand):**
+  - [x] Headless cloud browser execution via **Browserbase**
+  - [x] Saves Browserbase Session ID in database for viewing and debugging sessions (`https://browserbase.com/sessions/{id}`)
+  - [x] Platform detector supports Greenhouse, Indeed, Naukri, Glassdoor, and generic ATS portals
+  - [x] **Form Scanner & Field Detection:** Scans form inputs, selects, file uploads, and classifies required vs optional fields
+  - [x] Schema caching in `platform_schemas` and application metadata
+  - [x] **Form Filling & Submission:** Auto-fills candidate profile, downloads primary resume PDF from Supabase Storage and attaches it, submits form, and verifies confirmation
+
+## ### FEATURE 8: Application Status Tracking & History
+- [x] **Full Application Lifecycle Status Board (`ApplicationStatusPage.jsx`):**
+  - [x] `In Queue` — Application queued and waiting for FastAPI background runner
+  - [x] `Scanning` — Browserbase inspecting application page and required form fields
+  - [x] `Missing Profile Info` — Automation halted; waiting for user to complete missing fields via "Fill Missing Data" dialog or Profile
+  - [x] `Filling` — Actively filling form and attaching primary resume PDF
+  - [x] `Applied` — Application successfully submitted and confirmed
+  - [x] `Needs Review` / `Failed` — Encountered errors or unhandled CAPTCHA/custom questions
+- [x] **Application Status Dashboard UI:**
+  - [x] Status cards and filter tabs: All, Active / Queue, Missing Profile Info, Applied, Failed
+  - [x] Displays company, role, platform badge, status badge, queued/applied date
+  - [x] Direct link to Browserbase session recording for inspection and debugging
+  - [x] Action button: "Complete Profile Info" links to Profile page for missing fields
+  - [x] Action button: "Retry" to resume failed or reviewed applications
 
 ## ### FEATURE 9: Billing/Credits System (UI Only for MVP)
 - [ ] Credits display in sidebar (e.g., 120/300)

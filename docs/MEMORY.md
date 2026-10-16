@@ -85,11 +85,21 @@ Base project structure is set up. Frontend (React/Vite) and Backend (FastAPI) sc
 
 ---
 
-## Next Steps 📋
+---
 
-- [ ] Browserbase integration for headless auto-apply automation
-- [ ] Application pipeline Kanban board drag-and-drop
-
+### Phase 8: Job Application Automation (Chapter 6 & 6.1)
+- [x] **Dual Apply Modal (`DualApplyModal.jsx`):** Allows candidates to choose between "Apply Manually" (external portal) and "Apply Automatically using AI Agent" (FastAPI BackgroundTasks execution)
+- [x] **Hourly Rate Limiting:** Enforces 3 AI applications per hour per user across backend API (`/api/applications/queue`), sliding window quota check, and frontend status indicator
+- [x] **Platform Detection (`platform_detector.py`):** Identifies target platform (Greenhouse, Indeed, Naukri, Glassdoor, Generic) from posting URL
+- [x] **Browserbase + Stagehand Integration:** Cloud session creation, session ID persistence in Supabase, and live replay URL generation (`https://browserbase.com/sessions/{id}`)
+- [x] **Form Scanner & Field Comparator (`form_scanner.py`):** Detects required form fields, compares against candidate profile, halts on missing required info with status `missing_info`
+- [x] **Missing Fields Dialog Modal (`MissingFieldsModal.jsx`):** Scrollable dialog with specific height and text inputs rendered when missing fields are detected in submit flow or on alert banners; saves data directly to `profiles` database table ("Save once, reuse forever") so submission uses it directly
+- [x] **Background Execution (`auto_apply_service.py`):** Native FastAPI BackgroundTasks with `ConcurrencyManager` strictly enforcing serial browser tasks (`concurrency=1` per user)
+- [x] **Platform Adapters (`greenhouse_adapter.py`, `generic_adapter.py`):** Auto-fills form inputs, attaches primary resume PDF from Supabase Storage, submits application, and updates status to `applied`
+- [x] **Application Status Dashboard (`ApplicationStatusPage.jsx`):** Real-time board with lifecycle status badges, polling updates, direct Browserbase session links, and missing info "Fill Missing Data" dialog trigger
+- [x] **Database Automation Migration (Supabase):** Executed SQL migration adding `browserbase_session_id`, `platform`, `missing_fields`, `field_mapping_used`, and `error_message` columns to `applications` table, updated `applications_apply_method_check` to permit `'auto'`, updated `applications_status_check` to permit the full automation lifecycle (`in_queue`, `scanning`, `missing_info`, `filling`, `applied`, `needs_review`, `failed`), and created `platform_schemas` table with RLS.
+- [x] **Browserbase Live CDP Automation:** Form scanning and form filling connect over Browserbase WebSocket CDP (`connect_over_cdp`) to run headless sessions in the cloud and save verifiable replay URLs (`https://browserbase.com/sessions/{id}`).
+- [x] **FastAPI Global Exception & CORS Hardening:** Added global exception handler in `Backend/app/main.py` and hardened fallback insertion in `applications.py` to prevent any unhandled 500 error from triggering browser `Failed to fetch` CORS rejections.
 
 ---
 

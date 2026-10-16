@@ -39,17 +39,22 @@ Build a comprehensive system that automates the job application workflow. The us
 - **Backend:** Python + FastAPI (lightweight, async, ideal for AI tasks)
 - **Database & Auth:** Supabase (PostgreSQL + Authentication + Blob Storage for resumes)
 - **Job Discovery:** RapidAPI (`jobs-search-api.p.rapidapi.com` for Indeed, Naukri, Glassdoor) + Greenhouse public boards API
-- **AI/LLM:** OpenAI / Claude — for resume parsing, profile extraction, cover letter generation
-- **Browser Automation:** Browserbase — cloud headless browser for auto-applying to jobs
+- **AI/LLM:** Gemini / OpenAI / Claude — for resume parsing, profile extraction, and form field mapping
+- **Browser Automation:** Browserbase (cloud headless browser) + Stagehand (AI web navigation helper)
+- **Background Orchestration:** FastAPI BackgroundTasks + ConcurrencyManager (native asynchronous task execution with per-user serial browser locks)
 - **Version Control:** Git + GitHub
 
 ## What's In Scope
 - Resume upload and automated profile data extraction via AI.
-- Automated missing profile data notifications.
-- suggest jobs from different platforms based on user preffered roles
+- Automated missing profile data notifications, pre-apply field validation, and interactive Missing Fields Dialog with direct database persistence.
+- Suggest jobs from different platforms based on user profile & preferences (India focus).
 - Automated job search across multiple platforms using RapidAPI (Indeed, Naukri, Glassdoor) & Greenhouse boards.
-- Form auto-filling capability via headless browser automation (Browserbase).
-- Visual Kanban-style dashboard for application status tracking.
+- Dual Apply workflow: Manual Apply (external link) vs AI Auto-Apply.
+- Rate limiting: AI Auto-Apply capped at 3 applications/hour per user to protect candidate accounts against anti-bot triggers.
+- Background asynchronous execution via native FastAPI BackgroundTasks with serial concurrency (1 browser task at a time per user).
+- Form scanning, field detection, and platform schema caching (Greenhouse, naukri, indeed, glassdoor).
+- Form auto-filling capability via headless browser automation (Browserbase + Stagehand).
+- Application status tracking with lifecycle states (In Queue, Scanning, Missing Info, Filling, Applied, Needs Review, Failed).
 - User preference management for job matching and application control.
 
 ## What's NOT In Scope

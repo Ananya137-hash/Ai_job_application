@@ -58,17 +58,8 @@ export default function DualApplyModal({
     targetUrl.includes('indeed.com')
 
   // ───────────────────────────────────────────────────────────────────────────
-  // 1. Manual Apply Path & Recommendation Dialog Trigger
+  // 1. Manual Apply Path
   // ───────────────────────────────────────────────────────────────────────────
-  const handleOpenManualRecommendation = () => {
-    setManualRecommendReason(
-      isNativePortal
-        ? `${platformMeta.name} typically requires personal account credentials or two-factor login.`
-        : ''
-    )
-    setIsManualRecommendOpen(true)
-  }
-
   const handleApplyManually = async () => {
     const jobUrl = job.job_url || job.source_url
     if (jobUrl) {
@@ -342,7 +333,7 @@ export default function DualApplyModal({
 
           {/* OPTION 2: Apply Manually */}
           <div
-            onClick={handleOpenManualRecommendation}
+            onClick={handleApplyManually}
             className="group p-4 sm:p-5 rounded-2xl bg-slate-950/60 hover:bg-slate-950/90 border border-slate-800/80 hover:border-slate-700 transition-all duration-200 cursor-pointer"
           >
             <div className="flex items-start gap-3.5">
