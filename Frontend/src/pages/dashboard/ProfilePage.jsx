@@ -696,40 +696,34 @@ export default function ProfilePage() {
       )}
 
       {/* Top Banner & Header Card */}
-      <div className="relative overflow-hidden rounded-3xl bg-slate-900/90 border border-slate-800 p-6 sm:p-8 backdrop-blur-xl shadow-xl">
-        <div className="absolute top-0 right-0 -mt-12 -mr-12 w-96 h-96 bg-indigo-600/10 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute bottom-0 left-1/3 -mb-16 w-80 h-80 bg-violet-600/10 rounded-full blur-3xl pointer-events-none" />
-
+      <div className="relative overflow-hidden rounded-2xl bg-white dark:bg-[#13315C] border border-[#8DA9C4]/30 dark:border-[#8DA9C4]/20 p-6 sm:p-8 shadow-sm dark:shadow-xl transition-colors duration-200">
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
           {/* Avatar & Basic Info */}
           <div className="flex items-start sm:items-center gap-5">
             <div className="relative group shrink-0">
-              <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-gradient-to-tr from-indigo-600 to-violet-500 p-0.5 shadow-lg shadow-indigo-500/20">
-                <div className="w-full h-full rounded-[14px] bg-slate-950 flex items-center justify-center text-white font-bold text-2xl sm:text-3xl">
+              <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-gradient-to-tr from-[#1D4ED8] to-[#8DA9C4] p-0.5 shadow-md shadow-[#1D4ED8]/20">
+                <div className="w-full h-full rounded-[14px] bg-[#F7F9FC] dark:bg-[#0B2545] flex items-center justify-center text-[#0B2545] dark:text-white font-bold text-2xl sm:text-3xl">
                   {formData.full_name ? formData.full_name.charAt(0).toUpperCase() : 'A'}
                 </div>
-              </div>
-              <div className="absolute -bottom-1 -right-1 px-2 py-0.5 rounded-full bg-slate-900 border border-slate-700 text-[10px] font-semibold text-indigo-300 shadow">
-                AI Ready
               </div>
             </div>
 
             <div>
               <div className="flex flex-wrap items-center gap-3">
-                <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
+                <h1 className="text-2xl sm:text-3xl font-extrabold text-[#0B2545] dark:text-white tracking-tight">
                   {formData.full_name || 'Candidate Name'}
                 </h1>
-                <span className={`px-2.5 py-0.5 rounded-full text-xs font-semibold border ${scoreBadge.color}`}>
+                <span className={`px-2 py-0.5 rounded-md text-xs font-semibold border ${scoreBadge.color}`}>
                   {scoreBadge.label}
                 </span>
                 {isDirty && (
-                  <span className="px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-500/10 border border-amber-500/30 text-amber-300 animate-pulse">
+                  <span className="px-2 py-0.5 rounded-md text-xs font-medium bg-amber-500/10 border border-amber-500/30 text-amber-500 dark:text-amber-300 animate-pulse">
                     Unsaved changes
                   </span>
                 )}
               </div>
 
-              <p className="text-sm font-medium text-indigo-300 mt-1">
+              <p className="text-sm font-medium text-[#1D4ED8] dark:text-[#60A5FA] mt-1">
                 {formData.headline || 'Add a professional headline (e.g. Senior Full Stack Engineer)'}
               </p>
 

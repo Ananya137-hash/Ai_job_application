@@ -4,14 +4,14 @@ import { Bookmark, Send } from 'lucide-react'
 
 export default function ApplicationStatusTabs({ savedCount, appliedCount }) {
   return (
-    <div className="flex items-center gap-1.5 p-1 bg-slate-900/90 border border-slate-800/90 rounded-2xl backdrop-blur-xl">
+    <div className="flex items-center gap-1.5 p-1 bg-white dark:bg-[#13315C] border border-[#8DA9C4]/30 dark:border-[#8DA9C4]/20 rounded-2xl shadow-sm">
       <NavLink
         to="/dashboard/applications/saved"
         className={({ isActive }) =>
           `flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs font-medium transition-all duration-200 ${
             isActive
-              ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/30'
-              : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
+              ? 'bg-[#1D4ED8] text-white shadow-md shadow-[#1D4ED8]/25'
+              : 'text-[#50657B] dark:text-[#8DA9C4] hover:text-[#0B2545] dark:hover:text-white hover:bg-[#EEF2F7] dark:hover:bg-[#1E3A5F]'
           }`
         }
       >
@@ -29,8 +29,8 @@ export default function ApplicationStatusTabs({ savedCount, appliedCount }) {
         className={({ isActive }) =>
           `flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs font-medium transition-all duration-200 ${
             isActive
-              ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/30'
-              : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
+              ? 'bg-[#1D4ED8] text-white shadow-md shadow-[#1D4ED8]/25'
+              : 'text-[#50657B] dark:text-[#8DA9C4] hover:text-[#0B2545] dark:hover:text-white hover:bg-[#EEF2F7] dark:hover:bg-[#1E3A5F]'
           }`
         }
       >

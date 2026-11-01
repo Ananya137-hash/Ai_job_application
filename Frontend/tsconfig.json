@@ -5,6 +5,12 @@
       "@/*": [
         "./src/*"
       ]
-    }
-  }
+    },
+    "jsx": "react-jsx",
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": false
+  },
+  "include": [
+    "src"
+  ]
 }

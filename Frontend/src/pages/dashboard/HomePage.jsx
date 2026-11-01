@@ -12,6 +12,8 @@ import {
   ExternalLink,
   ChevronDown,
   AlertCircle,
+  Info,
+  X,
 } from 'lucide-react'
 import WelcomeBanner from '../../components/dashboard/WelcomeBanner'
 import PlatformSelector from '../../components/jobs/PlatformSelector'
@@ -69,7 +71,7 @@ export default function HomePage() {
       try {
         const result = await getJobsForUser(user?.id, forceRefresh)
         if (result.error && (!result.jobs || result.jobs.length === 0)) {
-          setError(result.error)
+          setError('Job listings are temporarily unavailable. Please retry after some time.')
           setSyncWarning(null)
           setJobs([])
         } else {
@@ -78,21 +80,19 @@ export default function HomePage() {
 
           // Check if fallback was returned due to live API call failure
           if (result.isFallback || (result.error && result.jobs && result.jobs.length > 0)) {
-            const warnMsg = result.error || 'Live search could not finish'
             setSyncWarning({
-              message: warnMsg,
               cachedDate: result.lastFetchedAt,
             })
             if (forceRefresh) {
-              toast.error(`Live sync failed: ${warnMsg}. Displaying previously cached listings.`)
+              toast.info('Please retry after some time.')
             }
           } else {
             setSyncWarning(null)
             if (forceRefresh) {
               if (result.fromCache) {
-                toast.info('Listings are up to date (served from cache).')
+                toast.info('Listings are up to date.')
               } else {
-                toast.success('Synced latest matching opportunities with Supabase!')
+                toast.success('Synced latest matching opportunities!')
                 // Add to activity stream
                 setRecentActivities((prev) => [
                   {
@@ -111,7 +111,7 @@ export default function HomePage() {
         }
       } catch (err) {
         console.error('Error fetching jobs:', err)
-        setError(err.message || 'Failed to fetch jobs from database.')
+        setError('Job listings are temporarily unavailable. Please retry after some time.')
         setSyncWarning(null)
       } finally {
         setLoading(false)
@@ -308,28 +308,39 @@ export default function HomePage() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         {/* Left Column: Platform Selector & Top Job Matches (lg:col-span-8 or xl:col-span-9) */}
         <div className="lg:col-span-8 xl:col-span-8 space-y-6">
-          {/* Live Sync Incomplete / Fallback Banner */}
+          {/* Status Notification Banner */}
           {syncWarning && (
-            <div className="p-3.5 rounded-xl border border-amber-500/30 bg-amber-500/10 text-amber-200 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm">
+            <div className="p-3.5 rounded-2xl border border-[#8DA9C4]/30 dark:border-[#8DA9C4]/20 bg-white dark:bg-[#13315C] text-[#0B2545] dark:text-slate-200 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm">
               <div className="flex items-center gap-2.5 min-w-0">
-                <AlertCircle className="w-4 h-4 text-amber-400 shrink-0" />
+                <div className="w-7 h-7 rounded-lg bg-[#EEF2F7] dark:bg-[#0B2545]/60 border border-[#8DA9C4]/30 flex items-center justify-center shrink-0">
+                  <Info className="w-3.5 h-3.5 text-[#1D4ED8] dark:text-[#8DA9C4]" />
+                </div>
                 <div>
-                  <p className="font-semibold text-amber-300">
-                    Live API sync could not complete ({syncWarning.message})
+                  <p className="font-semibold text-[#0B2545] dark:text-white">
+                    Please retry after some time
                   </p>
-                  <p className="text-amber-400/80 text-[11px] mt-0.5">
-                    Displaying cached listings{syncWarning.cachedDate ? ` from ${new Date(syncWarning.cachedDate).toLocaleDateString()} ${new Date(syncWarning.cachedDate).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : ' from previous session'}.
+                  <p className="text-slate-500 dark:text-slate-300 text-[11px] mt-0.5">
+                    Job listings are up to date. Please retry after some time to check for new updates.
                   </p>
                 </div>
               </div>
-              <button
-                onClick={() => loadJobs(true)}
-                disabled={isSyncing}
-                className="px-3 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border border-amber-500/30 font-medium text-xs shrink-0 flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
-              >
-                <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin' : ''}`} />
-                {isSyncing ? 'Syncing...' : 'Retry Live Sync'}
-              </button>
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  onClick={() => loadJobs(true)}
+                  disabled={isSyncing}
+                  className="px-3.5 py-1.5 rounded-xl bg-[#1D4ED8] hover:bg-[#1E40AF] text-white font-medium text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50 shadow-sm"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin' : ''}`} />
+                  {isSyncing ? 'Refreshing...' : 'Refresh'}
+                </button>
+                <button
+                  onClick={() => setSyncWarning(null)}
+                  className="p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-white transition-colors cursor-pointer"
+                  title="Dismiss"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
             </div>
           )}
 
@@ -343,30 +354,25 @@ export default function HomePage() {
             totalMatches={sortedAndFilteredJobs.length}
           />
 
-          {/* Section Header: Top Job Matches with "Ranked by ATS Match" and Sort Pill */}
+          {/* Section Header: Top Job Matches and Sort Dropdown */}
           <div className="flex items-center justify-between gap-4 pt-1 mb-1">
-            <div className="flex items-center gap-2.5">
-              <h2 className="text-lg font-bold text-slate-100">
-                Top Job Matches
-              </h2>
-              <span className="px-2.5 py-0.5 rounded-full bg-purple-500/10 text-purple-300 border border-purple-500/20 text-xs font-semibold">
-                Ranked by ATS Match
-              </span>
-            </div>
+            <h2 className="text-lg font-bold text-[#0B2545] dark:text-[#F7F9FC]">
+              Top Job Matches
+            </h2>
 
-            {/* Sort Dropdown styled as pill matching reference */}
+            {/* Sort Dropdown */}
             <div className="relative shrink-0">
               <select
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value)}
-                className="appearance-none bg-slate-900/90 hover:bg-slate-900 border border-slate-800 hover:border-slate-700 text-slate-200 text-xs font-semibold rounded-xl pl-3.5 pr-8 py-2 focus:outline-none focus:ring-1 focus:ring-purple-500 cursor-pointer shadow-sm transition-colors"
+                className="appearance-none bg-white dark:bg-[#13315C] hover:bg-[#EEF2F7] dark:hover:bg-[#1E3A5F] border border-[#8DA9C4]/30 dark:border-[#8DA9C4]/20 text-[#0B2545] dark:text-[#F7F9FC] text-xs font-semibold rounded-xl pl-3.5 pr-8 py-2 focus:outline-none focus:ring-1 focus:ring-[#1D4ED8] cursor-pointer shadow-sm transition-colors"
               >
                 <option value="match_score">Highest Match %</option>
                 <option value="salary">Salary (High to Low)</option>
                 <option value="newest">Recently Posted</option>
                 <option value="company">Company (A-Z)</option>
               </select>
-              <ChevronDown className="w-3.5 h-3.5 text-slate-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <ChevronDown className="w-3.5 h-3.5 text-[#50657B] dark:text-[#8DA9C4] absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             </div>
           </div>
 

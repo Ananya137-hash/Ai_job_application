@@ -14,6 +14,7 @@ import {
   Building2,
   Layers,
   AlertCircle,
+  Info,
 } from 'lucide-react'
 import JobCard from '../../components/jobs/JobCard'
 import JobCardSkeleton from '../../components/jobs/JobCardSkeleton'
@@ -59,7 +60,7 @@ export default function JobsPage() {
       try {
         const result = await getJobsForUser(user?.id, forceRefresh)
         if (result.error && (!result.jobs || result.jobs.length === 0)) {
-          setError(result.error)
+          setError('Job listings are temporarily unavailable. Please retry after some time.')
           setSyncWarning(null)
           setJobs([])
         } else {
@@ -68,33 +69,28 @@ export default function JobsPage() {
 
           // Check if fallback was returned due to live API call failure
           if (result.isFallback || (result.error && result.jobs && result.jobs.length > 0)) {
-            const warnMsg = result.error || 'Live search could not finish'
             setSyncWarning({
-              message: warnMsg,
               cachedDate: result.lastFetchedAt,
             })
             if (forceRefresh) {
-              toast.error(`Live sync failed: ${warnMsg}. Displaying previously cached listings.`)
+              toast.info('Please retry after some time.')
             }
           } else {
             setSyncWarning(null)
             if (forceRefresh) {
               if (result.fromCache) {
-                toast.info('Jobs are up-to-date (served from cache).')
+                toast.info('Jobs are up to date.')
               } else {
                 toast.success(
                   `Fetched ${result.jobs?.length || 0} fresh jobs from job platforms!`
                 )
-              }
-              if (result.warning) {
-                toast.warning(`API note: ${result.warning}`)
               }
             }
           }
         }
       } catch (err) {
         console.error('Error fetching jobs:', err)
-        setError(err.message || 'Failed to load jobs.')
+        setError('Job listings are temporarily unavailable. Please retry after some time.')
         setSyncWarning(null)
       } finally {
         setLoading(false)
@@ -244,65 +240,67 @@ export default function JobsPage() {
   return (
     <div className="w-full pb-16 space-y-6">
       {/* Top Header & Sync Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800/80 pb-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#8DA9C4]/30 dark:border-[#8DA9C4]/20 pb-6">
         <div>
-          <div className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 text-xs font-semibold mb-2">
-            <Briefcase className="w-3.5 h-3.5" />
-            <span>Opportunities Directory</span>
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
+          <h1 className="text-2xl sm:text-3xl font-bold text-[#0B2545] dark:text-[#F7F9FC] tracking-tight">
             Browse Jobs
           </h1>
-          <p className="text-sm text-slate-400 mt-1">
+          <p className="text-sm text-[#50657B] dark:text-[#8DA9C4] mt-1">
             Explore verified opportunities across Greenhouse, Indeed, Naukri, and Glassdoor.
           </p>
         </div>
 
         {/* Sync Button */}
-          <div className="flex items-center gap-3">
-          {lastFetchedAt && (
-              <span className="hidden sm:flex items-center gap-1 text-xs text-slate-500 bg-slate-900/80 border border-slate-800 rounded-lg px-2.5 py-1">
-                Last synced: {new Date(lastFetchedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-              </span>
-            )}
+        <div className="flex items-center gap-3">
           <button
             onClick={() => loadJobs(true)}
             disabled={isSyncing}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-800 text-slate-300 text-xs sm:text-sm font-medium transition-colors cursor-pointer disabled:opacity-50"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#1D4ED8] hover:bg-[#1E40AF] text-white text-xs sm:text-sm font-medium transition-all shadow-md shadow-[#1D4ED8]/20 cursor-pointer disabled:opacity-50"
           >
-            <RefreshCw className={`w-4 h-4 text-indigo-400 ${isSyncing ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`w-4 h-4 ${isSyncing ? 'animate-spin' : ''}`} />
             <span>{isSyncing ? 'Syncing...' : 'Sync Jobs'}</span>
           </button>
         </div>
       </div>
 
-      {/* Live Sync Incomplete / Fallback Banner */}
+      {/* Status Notification Banner */}
       {syncWarning && (
-        <div className="p-3.5 rounded-xl border border-amber-500/30 bg-amber-500/10 text-amber-200 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm">
+        <div className="p-3.5 rounded-2xl border border-[#8DA9C4]/30 dark:border-[#8DA9C4]/20 bg-white dark:bg-[#13315C] text-[#0B2545] dark:text-slate-200 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm">
           <div className="flex items-center gap-2.5 min-w-0">
-            <AlertCircle className="w-4 h-4 text-amber-400 shrink-0" />
+            <div className="w-7 h-7 rounded-lg bg-[#EEF2F7] dark:bg-[#0B2545]/60 border border-[#8DA9C4]/30 flex items-center justify-center shrink-0">
+              <Info className="w-3.5 h-3.5 text-[#1D4ED8] dark:text-[#8DA9C4]" />
+            </div>
             <div>
-              <p className="font-semibold text-amber-300">
-                Live API sync could not finish ({syncWarning.message})
+              <p className="font-semibold text-[#0B2545] dark:text-white">
+                Please retry after some time
               </p>
-              <p className="text-amber-400/80 text-[11px] mt-0.5">
-                Displaying cached listings{syncWarning.cachedDate ? ` from ${new Date(syncWarning.cachedDate).toLocaleDateString()} ${new Date(syncWarning.cachedDate).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : ' from previous session'}.
+              <p className="text-slate-500 dark:text-slate-300 text-[11px] mt-0.5">
+                Job listings are up to date. Please retry after some time to check for new updates.
               </p>
             </div>
           </div>
-          <button
-            onClick={() => loadJobs(true)}
-            disabled={isSyncing}
-            className="px-3 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border border-amber-500/30 font-medium text-xs shrink-0 flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin' : ''}`} />
-            {isSyncing ? 'Syncing...' : 'Retry Live Sync'}
-          </button>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              onClick={() => loadJobs(true)}
+              disabled={isSyncing}
+              className="px-3.5 py-1.5 rounded-xl bg-[#1D4ED8] hover:bg-[#1E40AF] text-white font-medium text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50 shadow-sm"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin' : ''}`} />
+              {isSyncing ? 'Refreshing...' : 'Refresh'}
+            </button>
+            <button
+              onClick={() => setSyncWarning(null)}
+              className="p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-white transition-colors cursor-pointer"
+              title="Dismiss"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
         </div>
       )}
 
       {/* Search & Filter Bar Container */}
-      <div className="bg-slate-900/80 border border-slate-800/80 rounded-2xl p-4 sm:p-5 shadow-lg space-y-4">
+      <div className="bg-white dark:bg-[#13315C] border border-[#8DA9C4]/40 dark:border-[#8DA9C4]/20 rounded-2xl p-4 sm:p-5 shadow-sm dark:shadow-lg space-y-4">
         {/* Row 1: Search input + Sort By dropdown */}
         <div className="flex flex-col sm:flex-row gap-3">
           {/* Search Input */}
@@ -313,12 +311,12 @@ export default function JobsPage() {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search by role, company, skills (e.g. React, Bangalore, Swiggy)..."
-              className="w-full pl-10 pr-10 py-2.5 rounded-xl bg-slate-950/80 border border-slate-800 text-slate-100 placeholder-slate-500 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-500/60 transition-all"
+              className="w-full pl-10 pr-10 py-2.5 rounded-xl bg-[#F7F9FC] dark:bg-[#0B2545]/80 border border-slate-200 dark:border-slate-800 text-[#0B2545] dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 text-sm focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/40 focus:border-[#1D4ED8] transition-all"
             />
             {searchQuery && (
               <button
                 onClick={() => setSearchQuery('')}
-                className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-slate-500 hover:text-slate-300"
+                className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -331,23 +329,23 @@ export default function JobsPage() {
               <select
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value)}
-                className="appearance-none pl-9 pr-8 py-2.5 rounded-xl bg-slate-950/80 border border-slate-800 text-slate-200 text-xs sm:text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-500/60 cursor-pointer"
+                className="appearance-none pl-9 pr-8 py-2.5 rounded-xl bg-[#F7F9FC] dark:bg-[#0B2545]/80 border border-slate-200 dark:border-slate-800 text-[#0B2545] dark:text-slate-200 text-xs sm:text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/40 focus:border-[#1D4ED8] cursor-pointer"
               >
                 <option value="match_score">Highest Match %</option>
                 <option value="salary">Salary (High to Low)</option>
                 <option value="newest">Recently Posted</option>
                 <option value="company">Company (A-Z)</option>
               </select>
-              <ArrowUpDown className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-indigo-400 pointer-events-none" />
+              <ArrowUpDown className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#1D4ED8] pointer-events-none" />
             </div>
           </div>
         </div>
 
         {/* Row 2: Selected Job Platforms Filter Badges with Logos */}
-        <div className="pt-2 border-t border-slate-800/60 flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div className="pt-2 border-t border-slate-200 dark:border-slate-800/60 flex flex-col md:flex-row md:items-center justify-between gap-3">
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="text-xs font-semibold text-slate-400 flex items-center gap-1.5 mr-1">
-              <Layers className="w-3.5 h-3.5 text-indigo-400" />
+            <span className="text-xs font-semibold text-slate-600 dark:text-slate-400 flex items-center gap-1.5 mr-1">
+              <Layers className="w-3.5 h-3.5 text-[#1D4ED8]" />
               Platforms:
             </span>
 
@@ -359,8 +357,8 @@ export default function JobsPage() {
                   onClick={() => togglePlatform(plat.id)}
                   className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium border transition-all cursor-pointer ${
                     isSelected
-                      ? 'bg-indigo-500/20 text-indigo-300 border-indigo-500/50 shadow-sm ring-1 ring-indigo-500/30'
-                      : 'bg-slate-950/60 hover:bg-slate-950 text-slate-400 hover:text-slate-200 border-slate-800'
+                      ? 'bg-[#1D4ED8]/15 text-[#1D4ED8] dark:text-[#8DA9C4] border-[#1D4ED8]/50 shadow-sm ring-1 ring-[#1D4ED8]/30 font-semibold'
+                      : 'bg-[#F7F9FC] dark:bg-[#0B2545]/60 hover:bg-slate-100 dark:hover:bg-[#0B2545] text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 border-slate-200 dark:border-slate-800'
                   }`}
                 >
                   <img
@@ -381,7 +379,7 @@ export default function JobsPage() {
           {hasActiveFilters && (
             <button
               onClick={resetAllFilters}
-              className="text-xs text-rose-400 hover:text-rose-300 font-medium flex items-center gap-1 self-start md:self-auto cursor-pointer"
+              className="text-xs text-rose-500 hover:text-rose-600 dark:text-rose-400 dark:hover:text-rose-300 font-medium flex items-center gap-1 self-start md:self-auto cursor-pointer"
             >
               <X className="w-3.5 h-3.5" />
               <span>Reset Filters</span>
@@ -390,14 +388,14 @@ export default function JobsPage() {
         </div>
 
         {/* Row 3: Secondary Filters (Job Type & Experience) */}
-        <div className="flex items-center gap-3 flex-wrap pt-2 border-t border-slate-800/40 text-xs">
+        <div className="flex items-center gap-3 flex-wrap pt-2 border-t border-slate-200 dark:border-slate-800/40 text-xs">
           {/* Job Type Filter */}
           <div className="flex items-center gap-1.5">
-            <span className="text-slate-400 font-medium">Type:</span>
+            <span className="text-slate-600 dark:text-slate-400 font-medium">Type:</span>
             <select
               value={jobTypeFilter}
               onChange={(e) => setJobTypeFilter(e.target.value)}
-              className="bg-slate-950/80 border border-slate-800 rounded-lg px-2.5 py-1 text-slate-300 focus:outline-none focus:ring-1 focus:ring-indigo-500 cursor-pointer"
+              className="bg-[#F7F9FC] dark:bg-[#0B2545]/80 border border-slate-200 dark:border-slate-800 rounded-lg px-2.5 py-1 text-slate-700 dark:text-slate-300 focus:outline-none focus:ring-1 focus:ring-[#1D4ED8] cursor-pointer"
             >
               <option value="all">All Types</option>
               <option value="full-time">Full-time</option>
@@ -409,11 +407,11 @@ export default function JobsPage() {
 
           {/* Experience Filter */}
           <div className="flex items-center gap-1.5">
-            <span className="text-slate-400 font-medium">Experience:</span>
+            <span className="text-slate-600 dark:text-slate-400 font-medium">Experience:</span>
             <select
               value={experienceFilter}
               onChange={(e) => setExperienceFilter(e.target.value)}
-              className="bg-slate-950/80 border border-slate-800 rounded-lg px-2.5 py-1 text-slate-300 focus:outline-none focus:ring-1 focus:ring-indigo-500 cursor-pointer"
+              className="bg-[#F7F9FC] dark:bg-[#0B2545]/80 border border-slate-200 dark:border-slate-800 rounded-lg px-2.5 py-1 text-slate-700 dark:text-slate-300 focus:outline-none focus:ring-1 focus:ring-[#1D4ED8] cursor-pointer"
             >
               <option value="all">All Levels</option>
               <option value="fresher">Fresher / 0-1 yr</option>

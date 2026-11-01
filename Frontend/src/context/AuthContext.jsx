@@ -9,6 +9,7 @@ const AuthContext = createContext({
   signInWithEmail: async () => {},
   signUpWithEmail: async () => {},
   signInWithGoogle: async () => {},
+  changeGoogleAccount: async () => {},
   signOut: async () => {},
   refreshProfile: async () => {},
 })
@@ -164,6 +165,23 @@ export function AuthProvider({ children }) {
     return data
   }
 
+  // Change / Switch Login Google Account (forces Google account chooser prompt)
+  const changeGoogleAccount = async () => {
+    const redirectUrl = `${window.location.origin}/auth/callback`
+    const { data, error } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: {
+        redirectTo: redirectUrl,
+        queryParams: {
+          access_type: 'offline',
+          prompt: 'select_account',
+        },
+      },
+    })
+    if (error) throw error
+    return data
+  }
+
   // Sign out
   const signOut = async () => {
     const { error } = await supabase.auth.signOut()
@@ -187,6 +205,7 @@ export function AuthProvider({ children }) {
     signInWithEmail,
     signUpWithEmail,
     signInWithGoogle,
+    changeGoogleAccount,
     signOut,
     refreshProfile,
   }

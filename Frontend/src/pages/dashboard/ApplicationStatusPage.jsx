@@ -166,17 +166,13 @@ export default function ApplicationStatusPage() {
   return (
     <div className="w-full pb-16 space-y-6">
       {/* Header & Tabs */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800/80 pb-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#8DA9C4]/30 dark:border-[#8DA9C4]/20 pb-6">
         <div>
-          <div className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 text-xs font-semibold mb-2">
-            <Send className="w-3.5 h-3.5" />
-            <span>Autonomous Pipeline</span>
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
+          <h1 className="text-2xl sm:text-3xl font-bold text-[#0B2545] dark:text-[#F7F9FC] tracking-tight">
             Application Status Board
           </h1>
-          <p className="text-sm text-slate-400 mt-1">
-            Real-time status tracking for manual and AI autopilot job submissions.
+          <p className="text-sm text-[#50657B] dark:text-[#8DA9C4] mt-1">
+            Real-time status tracking for your saved, applied, and active job submissions.
           </p>
         </div>
 

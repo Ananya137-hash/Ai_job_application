@@ -1,163 +1,177 @@
-import React, { useState, useEffect } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import React, { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
+import { useTheme } from '../context/ThemeContext'
+import ThemeToggle from '../components/ui/ThemeToggle'
 import {
   Sparkles,
   ArrowRight,
   CheckCircle2,
-  ShieldCheck,
   Zap,
-  Bot,
   Target,
-  RotateCcw,
-  Star,
-  FileText,
-  Check,
-  Cpu,
-  Clock,
-  Award,
   Layers,
   Search,
-  ChevronDown
+  ChevronDown,
+  Check,
+  FileText,
+  User,
+  ShieldCheck,
+  Sun,
+  Moon,
+  Mail,
+  Globe,
+  Briefcase,
+  UploadCloud
 } from 'lucide-react'
+
+// Lightweight inline brand SVG icons
+function GithubIcon(props) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}>
+      <path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4" />
+      <path d="M9 18c-4.51 2-5-2-7-2" />
+    </svg>
+  )
+}
+
+function LinkedinIcon(props) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}>
+      <path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z" />
+      <rect width="4" height="12" x="2" y="9" />
+      <circle cx="4" cy="4" r="2" />
+    </svg>
+  )
+}
+
+function TwitterIcon(props) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}>
+      <path d="M22 4s-.7 2.1-2 3.4c1.6 10-9.4 17.3-18 11.6 2.2.1 4.4-.6 6-2C3 15.5.5 9.6 3 5c2.2 2.6 5.6 4.1 9 4-.9-4.2 4-6.6 7-3.8 1.1 0 3-1.2 3-1.2z" />
+    </svg>
+  )
+}
+
+// Aliases for compatibility
+const Github = GithubIcon
+const Linkedin = LinkedinIcon
+const Twitter = TwitterIcon
+
+// ============================================================================
+// 🔗 USER REDIRECT LINKS - EDIT YOUR EMAIL & GITHUB HERE:
+// ============================================================================
+const GITHUB_PROFILE_URL = 'https://github.com/Ananya137-hash'
+const GITHUB_REPO_URL = 'https://github.com/Ananya137-hash/Ai_job_application'
+const CONTACT_EMAIL = 'mailto:sinhananya0193@gmail.com'
+const LINKEDIN_URL = 'https://www.linkedin.com/in/ananya-sinha-mahapatra-9628b5247/'
 
 export default function LandingPage() {
   const { user } = useAuth()
-  const navigate = useNavigate()
+  const { theme, toggleTheme } = useTheme()
+  const isDark = theme === 'dark'
 
-  // Interactive Demo State
-  const [activeTab, setActiveTab] = useState('agent') // 'agent' | 'ats' | 'kanban'
-  const [simRunning, setSimRunning] = useState(false)
-  const [simProgress, setSimProgress] = useState(40)
-  const [simStep, setSimStep] = useState(2) // 0 to 4
-  const [appCountSlider, setAppCountSlider] = useState(30)
+  // FAQ Accordion State
   const [openFaq, setOpenFaq] = useState(null)
 
-  // Simulation steps
-  const simSteps = [
-    { label: 'Scouting verified job boards (Greenhouse / Lever)', time: '0.4s' },
-    { label: 'Parsing job requirements & ATS keywords', time: '0.8s' },
-    { label: 'Tailoring cover letter & candidate profile', time: '1.2s' },
-    { label: 'Auto-filling screening questions & attachments', time: '1.8s' },
-    { label: 'Submission verified! Tracked in Kanban pipeline', time: '2.3s' },
-  ]
-
-  // Auto-play simulation effect
-  useEffect(() => {
-    let timer
-    if (simRunning) {
-      timer = setInterval(() => {
-        setSimProgress((prev) => Math.min(100, prev + 5))
-      }, 150)
-    }
-    return () => clearInterval(timer)
-  }, [simRunning])
-
-  useEffect(() => {
-    const calculatedStep = Math.min(4, Math.floor((simProgress / 100) * 5))
-    setSimStep(calculatedStep)
-    if (simProgress >= 100) {
-      setSimRunning(false)
-    }
-  }, [simProgress])
-
-  const restartSimulation = () => {
-    setSimProgress(10)
-    setSimStep(0)
-    setSimRunning(true)
-  }
-
   const platforms = [
-    { name: 'Greenhouse', status: 'Full Auto-Fill', color: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20' },
-    { name: 'Lever', status: 'Verified Agent', color: 'text-indigo-400 bg-indigo-500/10 border-indigo-500/20' },
-    { name: 'Workable', status: 'Full Auto-Fill', color: 'text-cyan-400 bg-cyan-500/10 border-cyan-500/20' },
-    { name: 'Wellfound', status: 'Startup Radar', color: 'text-violet-400 bg-violet-500/10 border-violet-500/20' },
-    { name: 'Ashby', status: 'Verified Agent', color: 'text-indigo-300 bg-indigo-500/10 border-indigo-500/20' },
-    { name: 'LinkedIn Easy Apply', status: 'Supported', color: 'text-sky-400 bg-sky-500/10 border-sky-500/20' }
+    { name: 'Greenhouse', status: 'Direct Portal', color: 'text-[#1D4ED8] bg-[#1D4ED8]/10 border-[#1D4ED8]/20' },
+    { name: 'Lever', status: 'Verified Listings', color: 'text-[#1D4ED8] bg-[#1D4ED8]/10 border-[#1D4ED8]/20' },
+    { name: 'Workable', status: 'Direct Links', color: 'text-sky-500 bg-sky-500/10 border-sky-500/20' },
+    { name: 'Indeed', status: 'Curated Feeds', color: 'text-blue-500 bg-blue-500/10 border-blue-500/20' },
+    { name: 'Glassdoor', status: 'Verified Feed', color: 'text-emerald-500 bg-emerald-500/10 border-emerald-500/20' },
+    { name: 'Naukri', status: 'Direct Links', color: 'text-[#8DA9C4] bg-[#8DA9C4]/10 border-[#8DA9C4]/20' }
   ]
 
   const faqs = [
     {
-      q: 'How does the AI Agent apply on Greenhouse, Lever, and Workable?',
-      a: 'Our browser-agent engine parses job listings, reads your synced profile and resume, and autonomously navigates each application form. It answers screening questions, formats your experience to match ATS keywords, and submits with your verified contact information.'
+      q: 'How does AppliBot discover matching job listings?',
+      a: 'AppliBot indexes verified job postings across Greenhouse, Lever, Indeed, and top company portals. You can filter by role, location, salary, and platform directly within your dashboard.'
     },
     {
-      q: 'Will recruiters know I used an AI agent?',
-      a: 'No. The agent submits through standard candidate application portals with natural response formatting, customized cover letters, and authentic answers drawn directly from your career history and skills.'
+      q: 'How does the ATS Match Score work?',
+      a: 'When you upload your resume or build your candidate profile, our analysis engine evaluates key skills, keywords, and qualifications against recruiter requirements and ranks opportunities by relevance.'
     },
     {
-      q: 'How many applications can I submit for free?',
-      a: 'Every user gets 5 free AI-powered applications every single day forever with full ATS match scoring and Kanban tracking. You can upgrade to Pro anytime for unlimited daily applications.'
+      q: 'Can I track applications I have already submitted?',
+      a: 'Yes! The Application Status dashboard allows you to categorize and track your saved and applied roles so you never lose track of a follow-up.'
     },
     {
-      q: 'Can I review or edit applications before the agent applies?',
-      a: 'Yes! You can choose between "Autonomous Autopilot" mode or "Review & Confirm" mode, allowing you to preview answers and tailored cover letters before final submission.'
-    },
-    {
-      q: 'Is my personal data and resume secure?',
-      a: 'Yes. All candidate profiles, resumes, and credentials are encrypted and stored in your dedicated Supabase database with strict Row-Level Security (RLS).'
+      q: 'Is my resume and personal profile data secure?',
+      a: 'All candidate profiles, uploaded documents, and saved jobs are securely stored in our database with strict Security (RLS) policies.'
     }
   ]
 
   return (
-    <div className="min-h-screen w-full bg-slate-950 text-slate-100 flex flex-col relative selection:bg-indigo-500/30 selection:text-indigo-200 font-sans overflow-x-hidden">
-      
-      {/* Background Ambient Lighting (Uniform with AppLayout and SignIn) */}
-      <div className="fixed top-[-5%] left-1/4 w-[600px] h-[300px] bg-indigo-600/10 rounded-full blur-[140px] pointer-events-none z-0" />
-      <div className="fixed top-[20%] right-[-5%] w-[400px] h-[400px] bg-violet-600/10 rounded-full blur-[130px] pointer-events-none z-0" />
-      <div className="fixed bottom-[-10%] left-[-5%] w-[500px] h-[400px] bg-cyan-500/10 rounded-full blur-[140px] pointer-events-none z-0" />
+    <div className="min-h-screen w-full bg-[#F7F9FC] dark:bg-[#0B2545] text-[#0B2545] dark:text-[#F7F9FC] flex flex-col relative selection:bg-[#1D4ED8]/20 selection:text-[#1D4ED8] font-sans overflow-x-hidden transition-colors duration-200">
+
+      {/* Subtle Corporate Ambient Lighting */}
+      <div className="fixed top-[-5%] left-1/4 w-[600px] h-[300px] bg-[#1D4ED8]/5 dark:bg-[#1D4ED8]/10 rounded-full blur-[140px] pointer-events-none z-0" />
+      <div className="fixed top-[20%] right-[-5%] w-[400px] h-[400px] bg-[#8DA9C4]/10 dark:bg-[#8DA9C4]/5 rounded-full blur-[130px] pointer-events-none z-0" />
 
       {/* Decorative Grid Overlay */}
-      <div className="fixed inset-0 bg-[linear-gradient(to_right,#1e293b0f_1px,transparent_1px),linear-gradient(to_bottom,#1e293b0f_1px,transparent_1px)] bg-[size:4rem_4rem] [mask-image:radial-gradient(ellipse_60%_50%_at_50%_50%,#000_70%,transparent_100%)] pointer-events-none z-0" />
+      <div className="fixed inset-0 bg-[linear-gradient(to_right,#8da9c412_1px,transparent_1px),linear-gradient(to_bottom,#8da9c412_1px,transparent_1px)] bg-[size:4rem_4rem] [mask-image:radial-gradient(ellipse_60%_50%_at_50%_50%,#000_70%,transparent_100%)] pointer-events-none z-0" />
 
       {/* ============================================================ */}
-      {/* 1. TOP NAVIGATION BAR */}
+      {/* 1. TOP NAVIGATION BAR                                        */}
       {/* ============================================================ */}
-      <header className="sticky top-0 z-50 border-b border-slate-800/80 bg-slate-950/75 backdrop-blur-xl">
+      <header className="sticky top-0 z-50 border-b border-[#8DA9C4]/30 dark:border-[#8DA9C4]/20 bg-[#F7F9FC]/85 dark:bg-[#0B2545]/85 backdrop-blur-xl transition-colors duration-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-          
-          {/* Brand Logo */}
+
+          {/* Brand Logo without any capsule badge */}
           <Link to="/" className="flex items-center gap-3 group">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-indigo-600 to-violet-500 flex items-center justify-center text-white shadow-lg shadow-indigo-600/30 transition-transform group-hover:scale-105">
+            <div className="w-9 h-9 rounded-xl bg-[#1D4ED8] flex items-center justify-center text-white shadow-md shadow-[#1D4ED8]/30 transition-transform group-hover:scale-105">
               <Sparkles className="w-5 h-5" />
             </div>
-            <div>
-              <span className="font-bold text-white text-base tracking-tight">AppliBot AI</span>
-              <span className="hidden sm:inline-block ml-2 text-[10px] font-semibold tracking-wider uppercase px-2 py-0.5 rounded-full bg-indigo-500/10 border border-indigo-500/20 text-indigo-400">
-                Portal
-              </span>
-            </div>
+            <span className="font-bold text-[#0B2545] dark:text-white text-lg tracking-tight">
+              AppliBot
+            </span>
           </Link>
 
-          {/* Center Navigation Links */}
-          <nav className="hidden md:flex items-center gap-7 text-xs sm:text-sm font-medium text-slate-300">
-            <a href="#features" className="hover:text-white transition-colors">Features</a>
-            <a href="#demo" className="hover:text-white transition-colors">How it works</a>
-            <a href="#testimonials" className="hover:text-white transition-colors">Testimonials</a>
-            <a href="#pricing" className="hover:text-white transition-colors">Pricing</a>
+          {/* Center Navigation Links (Clean: Features, How it works, FAQ) */}
+          <nav className="hidden md:flex items-center gap-8 text-xs sm:text-sm font-medium text-[#50657B] dark:text-[#8DA9C4]">
+            <a href="#features" className="hover:text-[#1D4ED8] dark:hover:text-white transition-colors">Features</a>
+            <a href="#how-it-works" className="hover:text-[#1D4ED8] dark:hover:text-white transition-colors">How it works</a>
+            <a href="#demo" className="hover:text-[#1D4ED8] dark:hover:text-white transition-colors">Demo</a>
+            <a href="#faq" className="hover:text-[#1D4ED8] dark:hover:text-white transition-colors">FAQ</a>
           </nav>
 
-          {/* Right Action Buttons */}
-          <div className="flex items-center gap-3 sm:gap-4">
+          {/* Right Action Buttons: GitHub Redirect + Auth + Theme Toggle */}
+          <div className="flex items-center gap-2.5 sm:gap-3">
+            {/* GitHub Redirect Button */}
+            <a
+              href={GITHUB_REPO_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="GitHub Repository"
+              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[#8DA9C4]/40 dark:border-[#8DA9C4]/30 bg-white/70 dark:bg-[#13315C]/80 hover:bg-[#EEF2F7] dark:hover:bg-[#1E3A5F] text-[#0B2545] dark:text-[#F7F9FC] text-xs font-medium transition-all"
+            >
+              <GithubIcon className="w-3.5 h-3.5" />
+              <span>Github</span>
+            </a>
+
+            {/* Light / Dark Mode Toggle */}
+            <ThemeToggle />
+
+            {/* Auth CTA */}
             {user ? (
               <Link
                 to="/dashboard"
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white font-semibold text-xs sm:text-sm shadow-lg shadow-indigo-600/30 transition-all duration-200 cursor-pointer"
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#1D4ED8] hover:bg-[#1E40AF] text-white font-semibold text-xs sm:text-sm shadow-md shadow-[#1D4ED8]/25 transition-all duration-200 cursor-pointer"
               >
-                <span>Go to Dashboard</span>
+                <span>Dashboard</span>
                 <ArrowRight className="w-4 h-4" />
               </Link>
             ) : (
               <>
                 <Link
                   to="/signin"
-                  className="text-xs sm:text-sm font-medium text-slate-300 hover:text-white px-2 py-1 transition-colors"
+                  className="text-xs sm:text-sm font-medium text-[#50657B] dark:text-[#8DA9C4] hover:text-[#0B2545] dark:hover:text-white px-2 py-1 transition-colors"
                 >
                   Sign in
                 </Link>
                 <Link
                   to="/signup"
-                  className="inline-flex items-center justify-center px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs sm:text-sm shadow-lg shadow-indigo-600/30 transition-all duration-200 cursor-pointer"
+                  className="inline-flex items-center justify-center px-4 py-2 rounded-xl bg-[#1D4ED8] hover:bg-[#1E40AF] text-white font-semibold text-xs sm:text-sm shadow-md shadow-[#1D4ED8]/25 transition-all duration-200 cursor-pointer"
                 >
                   Get started
                 </Link>
@@ -168,453 +182,242 @@ export default function LandingPage() {
       </header>
 
       {/* ============================================================ */}
-      {/* 2. HERO SECTION */}
+      {/* 2. HERO SECTION (Designed strictly after Reference Image 1)  */}
       {/* ============================================================ */}
-      <section className="relative z-10 pt-16 sm:pt-20 pb-14 px-4 sm:px-6 lg:px-8 text-center max-w-5xl mx-auto flex flex-col items-center">
-        
-        {/* Top Feature Pill */}
-        <div className="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-indigo-500/10 border border-indigo-500/20 text-indigo-300 text-xs font-medium mb-6 backdrop-blur-md shadow-sm">
-          <Sparkles className="w-3.5 h-3.5 text-indigo-400 animate-pulse" />
-          <span>AI-powered job applications</span>
-          <span className="px-1.5 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 font-bold text-[10px] uppercase tracking-wider">
-            NEW
-          </span>
-        </div>
+      <section className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 sm:pt-16 pb-20">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center">
 
-        {/* Main Headline */}
-        <h1 className="text-3xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-white leading-tight mb-5">
-          Land your next role with an{' '}
-          <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 via-violet-400 to-cyan-400">
-            AI agent
-          </span>{' '}
-          that applies for you
-        </h1>
+          {/* Left Column: Headline, Caption, CTA buttons */}
+          <div className="lg:col-span-6 flex flex-col items-start text-left">
 
-        {/* Subtitle */}
-        <p className="max-w-2xl text-slate-400 text-sm sm:text-base sm:leading-relaxed mb-8 font-normal">
-          Discover jobs, auto-fill applications from your profile, and track every submission — while our browser agent handles Greenhouse, Lever, Workable, and Wellfound for you.
-        </p>
+            {/* Main Headline (without any capsule tag above it) */}
+            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-[#0B2545] dark:text-white leading-[1.12] mb-5">
+              <span className="text-[#1D4ED8] dark:text-[#60A5FA]">
+                Smart job tracking
+              </span>{' '}
+              <br />
+              for modern candidates
+            </h1>
 
-        {/* Hero CTAs */}
-        <div className="flex flex-col sm:flex-row items-center justify-center gap-3 w-full sm:w-auto mb-8">
-          <Link
-            to={user ? "/dashboard" : "/signup"}
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 via-indigo-500 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white font-semibold text-sm shadow-lg shadow-indigo-600/30 hover:shadow-indigo-600/40 transition-all duration-200 cursor-pointer"
-          >
-            <span>Start applying free</span>
-            <ArrowRight className="w-4 h-4 stroke-[2.5]" />
-          </Link>
-          
-          <a
-            href="#demo"
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-slate-800/90 hover:bg-slate-800 border border-slate-700/80 hover:border-slate-600 text-slate-200 font-medium text-sm transition-all duration-200 cursor-pointer shadow-sm"
-          >
-            See how it works
-          </a>
-        </div>
+            {/* Subtitle / Caption */}
+            <p className="max-w-xl text-[#50657B] dark:text-[#8DA9C4] text-base sm:text-lg leading-relaxed mb-8 font-normal">
+              Organize your job search, match ATS resume keywords, and track applications across Greenhouse, Lever, and verified portals with zero spreadsheet clutter.
+            </p>
 
-        {/* Three Guarantees / Badges */}
-        <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2.5 text-xs text-slate-400 font-medium">
-          <div className="flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 text-indigo-400 shrink-0" />
-            <span>5 free AI applies daily</span>
+            {/* Action Buttons (Get Started & GitHub Repository) */}
+            <div className="flex flex-col sm:flex-row items-center gap-3.5 w-full sm:w-auto">
+              <Link
+                to={user ? "/dashboard" : "/signup"}
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-4 px-6 py-3 rounded-xl bg-[#1D4ED8] hover:bg-[#1E40AF] text-white font-semibold text-sm shadow-lg shadow-[#1D4ED8]/25 hover:shadow-[#1D4ED8]/35 transition-all duration-200 cursor-pointer"
+              >
+                <span>Get Started</span>
+              </Link>
+
+
+            </div>
+
+            {/* Simple Value Notes (Flat text, no capsule pills) */}
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-2 mt-8 text-xs text-[#50657B] dark:text-[#8DA9C4] font-medium">
+              <div className="flex items-center gap-1.5">
+                <Check className="w-3.5 h-3.5 text-[#1D4ED8] dark:text-[#60A5FA] stroke-[2.5]" />
+                <span>Free forever tier</span>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <Check className="w-3.5 h-3.5 text-[#1D4ED8] dark:text-[#60A5FA] stroke-[2.5]" />
+                <span>No credit card required</span>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <Check className="w-3.5 h-3.5 text-[#1D4ED8] dark:text-[#60A5FA] stroke-[2.5]" />
+                <span>Setup in 2 minutes</span>
+              </div>
+            </div>
           </div>
-          <div className="flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 text-indigo-400 shrink-0" />
-            <span>No credit card required</span>
+
+          {/* Right Column: Hero Automation Illustration (loopcv-animation.gif) */}
+          <div className="lg:col-span-6 flex items-center justify-center relative">
+            {/* Ambient Lighting Glow */}
+            <div className="absolute inset-0 bg-gradient-to-tr from-[#1D4ED8]/10 via-[#8DA9C4]/10 to-transparent rounded-3xl blur-2xl pointer-events-none" />
+
+            <div className="relative w-full max-w-[540px] rounded-3xl p-3 sm:p-5 bg-white/85 dark:bg-[#13315C]/85 backdrop-blur-xl border border-[#8DA9C4]/35 dark:border-[#8DA9C4]/25 shadow-2xl transition-all duration-300">
+              {/* Top Window Dots & Header */}
+              <div className="flex items-center justify-between pb-3 mb-2.5 border-b border-[#8DA9C4]/25 dark:border-[#8DA9C4]/20 px-2">
+                <div className="flex items-center gap-1.5">
+                  <span className="w-2.5 h-2.5 rounded-full bg-rose-400/80" />
+                  <span className="w-2.5 h-2.5 rounded-full bg-amber-400/80" />
+                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-400/80" />
+                </div>
+
+              </div>
+
+              {/* Image Container with Crisp Canvas */}
+              <div className="rounded-2xl overflow-hidden bg-white flex items-center justify-center p-2 sm:p-4 shadow-inner">
+                <img
+                  src="/loopcv-animation.gif"
+                  alt="Job Application Automation and Distribution"
+                  className="w-full h-auto max-h-[440px] object-contain rounded-xl select-none"
+                />
+              </div>
+
+              {/* Bottom Info Strip */}
+              <div className="mt-3.5 pt-3 border-t border-[#8DA9C4]/25 dark:border-[#8DA9C4]/20 flex items-center justify-between px-2 text-xs text-[#50657B] dark:text-[#8DA9C4]">
+                <div className="flex items-center gap-2">
+
+                  <span className="font-semibold text-[#0B2545] dark:text-[#F7F9FC]">Multi-Platform Delivery</span>
+                </div>
+                <span className="text-[11px] text-[#50657B] dark:text-[#8DA9C4]">Naukri • Indeed • Company Portals  </span>
+              </div>
+            </div>
           </div>
-          <div className="flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 text-indigo-400 shrink-0" />
-            <span>Setup in under 2 minutes</span>
-          </div>
+
         </div>
       </section>
 
       {/* ============================================================ */}
-      {/* 3. INTERACTIVE LIVE PORTAL DEMO */}
+      {/* 3. 'HOW IT WORKS' SECTION (Strictly after Reference Image 2) */}
       {/* ============================================================ */}
-      <section id="demo" className="relative z-10 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-4 pb-16">
-        
-        {/* Section Header */}
-        <div className="text-center mb-7">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 text-xs font-semibold uppercase tracking-wider mb-2">
-            <Bot className="w-3.5 h-3.5" />
-            Interactive Agent Demonstration
-          </div>
-          <h2 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
-            See the AI Agent in Action
+      <section id="how-it-works" className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 border-t border-[#8DA9C4]/30 dark:border-[#8DA9C4]/20">
+
+        {/* Section Heading matching Reference Image 2 style */}
+        <div className="text-center max-w-3xl mx-auto mb-12">
+          <h2 className="text-3xl sm:text-4xl font-extrabold text-[#0B2545] dark:text-white tracking-tight">
+            How It <span className="text-[#1D4ED8] dark:text-[#60A5FA]">Works</span> Step-by-Step Guide
           </h2>
-          <p className="text-slate-400 text-xs sm:text-sm mt-1 max-w-lg mx-auto">
-            Experience how our intelligent workflow scans, tailors, and automatically submits applications.
+          <p className="mt-3 text-sm sm:text-base text-[#50657B] dark:text-[#8DA9C4]">
+            A simple, organized approach to finding and tracking your next career opportunity.
           </p>
         </div>
 
-        {/* Demo Window Container */}
-        <div className="rounded-3xl bg-slate-900/60 border border-slate-800/80 shadow-2xl backdrop-blur-xl overflow-hidden">
-          
-          {/* Window Chrome Bar */}
-          <div className="px-5 py-3.5 bg-slate-950/80 border-b border-slate-800 flex flex-wrap items-center justify-between gap-4">
-            <div className="flex items-center gap-2">
-              <span className="w-3 h-3 rounded-full bg-rose-500/80 inline-block" />
-              <span className="w-3 h-3 rounded-full bg-amber-500/80 inline-block" />
-              <span className="w-3 h-3 rounded-full bg-emerald-500/80 inline-block" />
-              <span className="ml-3 text-xs text-slate-500 font-mono hidden sm:inline-block">
-                applibot-agent://browser-session/active
-              </span>
-            </div>
-
-            {/* Feature Tabs Selector */}
-            <div
-              role="tablist"
-              aria-label="Interactive Demo Switcher"
-              className="flex items-center gap-1.5 p-1 rounded-xl bg-slate-950/60 border border-slate-800 text-xs"
-            >
-              <button
-                role="tab"
-                id="tab-agent"
-                aria-selected={activeTab === 'agent'}
-                aria-controls="panel-agent"
-                onClick={() => setActiveTab('agent')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer flex items-center gap-1.5 ${
-                  activeTab === 'agent'
-                    ? 'bg-indigo-600 text-white font-semibold shadow-sm'
-                    : 'text-slate-400 hover:text-slate-200'
-                }`}
-              >
-                <Zap className="w-3.5 h-3.5" />
-                <span>Auto-Apply Agent</span>
-              </button>
-              <button
-                role="tab"
-                id="tab-ats"
-                aria-selected={activeTab === 'ats'}
-                aria-controls="panel-ats"
-                onClick={() => setActiveTab('ats')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer flex items-center gap-1.5 ${
-                  activeTab === 'ats'
-                    ? 'bg-indigo-600 text-white font-semibold shadow-sm'
-                    : 'text-slate-400 hover:text-slate-200'
-                }`}
-              >
-                <Target className="w-3.5 h-3.5" />
-                <span>ATS Match Radar</span>
-              </button>
-              <button
-                role="tab"
-                id="tab-kanban"
-                aria-selected={activeTab === 'kanban'}
-                aria-controls="panel-kanban"
-                onClick={() => setActiveTab('kanban')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer flex items-center gap-1.5 ${
-                  activeTab === 'kanban'
-                    ? 'bg-indigo-600 text-white font-semibold shadow-sm'
-                    : 'text-slate-400 hover:text-slate-200'
-                }`}
-              >
-                <Layers className="w-3.5 h-3.5" />
-                <span>Live Kanban</span>
-              </button>
-            </div>
-          </div>
-
-          {/* Window Body */}
-          <div className="p-6 sm:p-8">
-            
-            {/* TAB 1: AUTO-APPLY AGENT SIMULATION */}
-            {activeTab === 'agent' && (
+        {/* 4 Cards in a Row (as shown in Reference Image 2) */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          {[
+            {
+              icon: Mail,
+              title: 'Signup with Gmail/Password',
+              description: 'Sign up quickly and securely using Gmail or email and password authentication.'
+            },
+            {
+              icon: UploadCloud,
+              title: 'First Upload Resume',
+              description: 'Upload your current resume in PDF or Word format as the initial starting point.'
+            },
+            {
+              icon: User,
+              title: 'Profile Setup',
+              description: 'Resume extraction and manual update to fine-tune your skills, experience, and target preferences.'
+            },
+            {
+              icon: Search,
+              title: 'Job Discovery',
+              description: 'Discover verified listings based on profile data across top company portals in real time.'
+            }
+          ].map((step, idx) => {
+            const Icon = step.icon
+            return (
               <div
-                id="panel-agent"
-                role="tabpanel"
-                aria-labelledby="tab-agent"
-                className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center"
+                key={idx}
+                className="p-6 rounded-2xl bg-white dark:bg-[#13315C] border border-[#8DA9C4]/30 dark:border-[#8DA9C4]/20 shadow-sm dark:shadow-md flex flex-col justify-between transition-all hover:border-[#1D4ED8]/50"
               >
-                
-                {/* Left side: Simulated Live Browser Form */}
-                <div className="lg:col-span-7 bg-slate-950/80 rounded-2xl border border-slate-800/90 p-5 sm:p-6 shadow-inner relative">
-                  
-                  {/* Target Job Header */}
-                  <div className="flex items-start justify-between pb-4 border-b border-slate-800/80 mb-5">
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
-                        <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-400">
-                          Active Target Application
-                        </span>
-                      </div>
-                      <h3 className="text-base sm:text-lg font-bold text-white mt-1">Senior Full Stack Engineer</h3>
-                      <p className="text-xs text-slate-400 flex items-center gap-2 mt-0.5">
-                        <span className="text-slate-300 font-medium">Stripe</span> • <span>Remote</span> • <span className="text-emerald-400 font-medium">$165,000 - $195,000</span>
-                      </p>
-                    </div>
-                    <span className="px-2.5 py-1 rounded-md text-[10px] font-semibold bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
-                      Greenhouse ATS
-                    </span>
+                <div>
+                  <div className="w-12 h-12 rounded-xl bg-[#EEF2F7] dark:bg-[#1E3A5F] border border-[#8DA9C4]/30 dark:border-[#8DA9C4]/20 text-[#1D4ED8] dark:text-[#60A5FA] flex items-center justify-center mb-5">
+                    <Icon className="w-6 h-6 stroke-[2]" />
                   </div>
-
-                  {/* Form fields filled by agent */}
-                  <div className="space-y-3.5 text-xs">
-                    <div>
-                      <label className="text-slate-400 mb-1 flex items-center justify-between">
-                        <span>Candidate Full Name</span>
-                        <span className="text-emerald-400 flex items-center gap-1 font-mono text-[10px]">
-                          <Check className="w-3 h-3" /> Auto-synced
-                        </span>
-                      </label>
-                      <input
-                        readOnly
-                        value="Alex Morgan (alex.morgan.dev@gmail.com)"
-                        className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 text-slate-200"
-                      />
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-3">
-                      <div>
-                        <label className="text-slate-400 mb-1 block">Years of Experience</label>
-                        <input
-                          readOnly
-                          value="6+ Years (React, Node.js, TS)"
-                          className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 text-slate-200"
-                        />
-                      </div>
-                      <div>
-                        <label className="text-slate-400 mb-1 block">Work Authorization</label>
-                        <input
-                          readOnly
-                          value="Authorized (No sponsorship req.)"
-                          className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 text-slate-200"
-                        />
-                      </div>
-                    </div>
-
-                    <div>
-                      <label className="text-slate-400 mb-1 flex items-center justify-between">
-                        <span>AI Generated Tailored Answer</span>
-                        <span className="text-indigo-400 text-[10px] font-semibold">Gemini 3.8 Flash Synthesized</span>
-                      </label>
-                      <div className="p-3 rounded-xl bg-slate-900/90 border border-slate-800 text-slate-300 text-xs leading-relaxed">
-                        "At Stripe, high-reliability payment primitives are critical. In my past role I led our billing migration to Node.js microservices handling 40M+ monthly transactions while preserving 99.99% uptime..."
-                      </div>
-                    </div>
-
-                    <div className="pt-2 flex items-center justify-between">
-                      <div className="flex items-center gap-2 text-slate-400">
-                        <FileText className="w-4 h-4 text-indigo-400" />
-                        <span>Resume: Alex_Morgan_Staff_FullStack.pdf</span>
-                      </div>
-                      <span className="text-emerald-400 text-[11px] font-semibold">Attached ✓</span>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Right side: Live Agent Status & Run Controls */}
-                <div className="lg:col-span-5 flex flex-col justify-between h-full space-y-6">
-                  <div>
-                    <div className="flex items-center justify-between mb-4">
-                      <div>
-                        <span className="text-xs text-slate-400 uppercase tracking-wider font-semibold">Agent Workflow</span>
-                        <h4 className="text-lg font-bold text-white">Autonomous Submitter</h4>
-                      </div>
-                      <span className="px-2.5 py-1 rounded-full text-xs font-mono font-bold bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
-                        {simProgress}% Complete
-                      </span>
-                    </div>
-
-                    {/* Progress Bar */}
-                    <div className="w-full h-2 rounded-full bg-slate-800 overflow-hidden mb-5">
-                      <div
-                        className="h-full bg-gradient-to-r from-indigo-500 via-violet-500 to-cyan-400 transition-all duration-300"
-                        style={{ width: `${simProgress}%` }}
-                      />
-                    </div>
-
-                    {/* Step-by-step logs */}
-                    <div className="space-y-2.5 font-mono text-xs">
-                      {simSteps.map((s, idx) => (
-                        <div
-                          key={idx}
-                          className={`flex items-start gap-3 p-2.5 rounded-xl border transition-all ${
-                            idx <= simStep
-                              ? 'bg-slate-900/90 border-slate-700/80 text-slate-200'
-                              : 'bg-slate-950/40 border-slate-900 text-slate-600'
-                          }`}
-                        >
-                          <div className={`w-5 h-5 rounded-md flex items-center justify-center shrink-0 mt-0.5 text-[10px] font-bold ${
-                            idx <= simStep ? 'bg-indigo-600 text-white' : 'bg-slate-800 text-slate-500'
-                          }`}>
-                            {idx < simStep ? <Check className="w-3.5 h-3.5 stroke-[3]" /> : idx + 1}
-                          </div>
-                          <div className="flex-1 flex items-center justify-between">
-                            <span className="font-sans text-xs">{s.label}</span>
-                            <span className="text-[10px] text-slate-500 ml-2">{s.time}</span>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Interactive Controls */}
-                  <div className="pt-4 border-t border-slate-800 flex items-center gap-3">
-                    <button
-                      onClick={restartSimulation}
-                      className="flex-1 py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-lg shadow-indigo-600/30 transition-all cursor-pointer"
-                    >
-                      <RotateCcw className="w-4 h-4" />
-                      <span>Re-run Simulation</span>
-                    </button>
-                    <Link
-                      to={user ? "/dashboard" : "/signup"}
-                      className="py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-medium text-xs sm:text-sm flex items-center justify-center gap-1.5 transition-all cursor-pointer"
-                    >
-                      <span>Try for real</span>
-                      <ArrowRight className="w-4 h-4" />
-                    </Link>
-                  </div>
-                </div>
-
-              </div>
-            )}
-
-            {/* TAB 2: ATS MATCH RADAR DEMO */}
-            {activeTab === 'ats' && (
-              <div
-                id="panel-ats"
-                role="tabpanel"
-                aria-labelledby="tab-ats"
-                className="space-y-4"
-              >
-                <div className="flex items-center justify-between pb-3 border-b border-slate-800 text-xs text-slate-400">
-                  <span>Matched 42 jobs based on your synced profile</span>
-                  <span className="text-indigo-400 font-medium">Auto-Ranked by ATS Algorithm</span>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  {[
-                    { company: 'Stripe', role: 'Staff React Engineer', score: 98, location: 'Remote', salary: '$180k - $210k', tags: ['React', 'TypeScript', 'Next.js', 'GraphQL'] },
-                    { company: 'Linear', role: 'Full Stack Product Dev', score: 94, location: 'San Francisco / Remote', salary: '$160k - $190k', tags: ['TypeScript', 'Node.js', 'Tailwind', 'Vite'] },
-                    { company: 'Supabase', role: 'Senior Platform Engineer', score: 91, location: 'Remote (Global)', salary: '$170k - $200k', tags: ['PostgreSQL', 'Auth', 'Go', 'Supabase'] }
-                  ].map((job, idx) => (
-                    <div key={idx} className="p-5 rounded-2xl bg-slate-950/80 border border-slate-800 hover:border-slate-700 transition-all flex flex-col justify-between">
-                      <div>
-                        <div className="flex items-center justify-between mb-3">
-                          <div className="w-9 h-9 rounded-xl bg-slate-800 text-indigo-400 flex items-center justify-center font-bold text-xs">
-                            {job.company.charAt(0)}
-                          </div>
-                          <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                            {job.score}% ATS Match
-                          </span>
-                        </div>
-                        <h4 className="font-bold text-white text-sm">{job.role}</h4>
-                        <p className="text-xs text-slate-400 mt-0.5">{job.company} • {job.location}</p>
-                        <p className="text-xs text-slate-300 font-medium mt-2">{job.salary}</p>
-
-                        <div className="flex flex-wrap gap-1.5 mt-3">
-                          {job.tags.map((t, i) => (
-                            <span key={i} className="text-[10px] px-2 py-0.5 rounded bg-slate-900 text-slate-400 border border-slate-800">
-                              {t}
-                            </span>
-                          ))}
-                        </div>
-                      </div>
-
-                      <div className="mt-5 pt-3 border-t border-slate-800/80 flex items-center justify-between">
-                        <span className="text-[11px] text-slate-500">1-Click Auto-Apply</span>
-                        <span className="text-xs font-semibold text-indigo-400 flex items-center gap-1 cursor-pointer">
-                          Ready <ArrowRight className="w-3.5 h-3.5" />
-                        </span>
-                      </div>
-                    </div>
-                  ))}
+                  <h3 className="text-base font-bold text-[#0B2545] dark:text-white mb-2">
+                    {step.title}
+                  </h3>
+                  <p className="text-xs text-[#50657B] dark:text-[#8DA9C4] leading-relaxed">
+                    {step.description}
+                  </p>
                 </div>
               </div>
-            )}
-
-            {/* TAB 3: VISUAL KANBAN DEMO */}
-            {activeTab === 'kanban' && (
-              <div
-                id="panel-kanban"
-                role="tabpanel"
-                aria-labelledby="tab-kanban"
-                className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"
-              >
-                {[
-                  {
-                    title: 'Wishlist / Saved',
-                    count: 4,
-                    color: 'text-slate-300 bg-slate-800 border-slate-700',
-                    items: [
-                      { role: 'Frontend Architect', co: 'Figma', salary: '$190k' },
-                      { role: 'Design Engineer', co: 'Vercel', salary: '$175k' }
-                    ]
-                  },
-                  {
-                    title: 'Agent Applied',
-                    count: 14,
-                    color: 'text-indigo-400 bg-indigo-500/10 border-indigo-500/20',
-                    items: [
-                      { role: 'Senior React Dev', co: 'Shopify', salary: '$165k', date: 'Today, 9:20 AM' },
-                      { role: 'Full Stack Engineer', co: 'Datadog', salary: '$170k', date: 'Yesterday' }
-                    ]
-                  },
-                  {
-                    title: 'Recruiter Interview',
-                    count: 3,
-                    color: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20',
-                    items: [
-                      { role: 'Staff Software Eng', co: 'Notion', salary: '$210k', date: 'Tomorrow, 2:00 PM' },
-                      { role: 'Platform Engineer', co: 'Stripe', salary: '$195k', date: 'Thursday' }
-                    ]
-                  },
-                  {
-                    title: 'Offers & Final',
-                    count: 1,
-                    color: 'text-cyan-400 bg-cyan-500/10 border-cyan-500/20',
-                    items: [
-                      { role: 'Lead Frontend Eng', co: 'Linear', salary: '$185k + Equity', date: 'Offer Letter Recvd' }
-                    ]
-                  }
-                ].map((col, idx) => (
-                  <div key={idx} className="p-4 rounded-2xl bg-slate-950/70 border border-slate-800">
-                    <div className="flex items-center justify-between mb-3 pb-2 border-b border-slate-800/80">
-                      <span className="text-xs font-semibold text-slate-300">{col.title}</span>
-                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${col.color}`}>
-                        {col.count}
-                      </span>
-                    </div>
-                    <div className="space-y-2.5">
-                      {col.items.map((item, i) => (
-                        <div key={i} className="p-3 rounded-xl bg-slate-900 border border-slate-800/90 text-xs shadow-sm">
-                          <h5 className="font-semibold text-slate-200">{item.role}</h5>
-                          <p className="text-[11px] text-slate-400 mt-0.5">{item.co} • {item.salary}</p>
-                          {item.date && (
-                            <div className="mt-2 text-[10px] text-indigo-400 font-mono">
-                              {item.date}
-                            </div>
-                          )}
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-
-          </div>
+            )
+          })}
         </div>
 
-        {/* Platform Integration Pills */}
-        <div className="mt-10 text-center">
-          <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-4">
-            Supported Application Portals & ATS Platforms
+      </section>
+
+      {/* ============================================================ */}
+      {/* 4. CORE FEATURES SECTION (Clean, no capsule tags)            */}
+      {/* ============================================================ */}
+      <section id="features" className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 border-t border-[#8DA9C4]/30 dark:border-[#8DA9C4]/20">
+
+        <div className="text-center max-w-3xl mx-auto mb-12">
+          <h2 className="text-3xl sm:text-4xl font-extrabold text-[#0B2545] dark:text-white tracking-tight">
+            Features built for your job search
+          </h2>
+          <p className="mt-2 text-sm text-[#50657B] dark:text-[#8DA9C4]">
+            Everything you need to discover, organize, and manage your job applications.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          {[
+            {
+              icon: Search,
+              title: 'Multi-Platform Search',
+              description: 'Filter verified listings across Greenhouse, Lever, Workable, Indeed, and company job portals in one unified view.'
+            },
+            {
+              icon: Target,
+              title: 'ATS Keyword Matcher',
+              description: 'Analyze job specs against your uploaded resume to ensure your qualifications highlight matching high-impact keywords.'
+            },
+            {
+              icon: FileText,
+              title: 'Resume & Skills Parsing',
+              description: 'Extract skills, certifications, and experience automatically from your PDF/Word resume into your personal profile.'
+            },
+            {
+              icon: CheckCircle2,
+              title: 'Application Status Tracking',
+              description: 'Track and organize your submitted and saved roles across queued, reviewed, and applied stages in real time.'
+            },
+            {
+              icon: ShieldCheck,
+              title: 'Encrypted Data Storage',
+              description: 'Your career credentials, personal contact information, and documents remain private with Supabase Row-Level Security.'
+            },
+            {
+              icon: Briefcase,
+              title: 'Direct Application Links',
+              description: 'Quickly open official company application portals in one click without third-party redirect traps or clutter.'
+            }
+          ].map((feat, idx) => {
+            const Icon = feat.icon
+            return (
+              <div
+                key={idx}
+                className="p-6 rounded-2xl bg-white dark:bg-[#13315C] border border-[#8DA9C4]/30 dark:border-[#8DA9C4]/20 shadow-sm hover:border-[#1D4ED8]/50 transition-all flex flex-col justify-between"
+              >
+                <div>
+                  <div className="w-10 h-10 rounded-xl bg-[#EEF2F7] dark:bg-[#1E3A5F] border border-[#8DA9C4]/30 dark:border-[#8DA9C4]/20 text-[#1D4ED8] dark:text-[#60A5FA] flex items-center justify-center mb-4">
+                    <Icon className="w-5 h-5 stroke-[2]" />
+                  </div>
+                  <h3 className="text-base font-bold text-[#0B2545] dark:text-white mb-2">
+                    {feat.title}
+                  </h3>
+                  <p className="text-xs text-[#50657B] dark:text-[#8DA9C4] leading-relaxed">
+                    {feat.description}
+                  </p>
+                </div>
+              </div>
+            )
+          })}
+        </div>
+
+        {/* Supported Platforms Bar */}
+        <div className="mt-12 text-center">
+          <p className="text-xs font-semibold text-[#50657B] dark:text-[#8DA9C4] uppercase tracking-wider mb-4">
+            Supported Application Portals
           </p>
           <div className="flex flex-wrap items-center justify-center gap-2.5">
             {platforms.map((p, idx) => (
               <div
                 key={idx}
-                className="flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-slate-900/60 border border-slate-800 backdrop-blur-md text-xs font-medium text-slate-300 shadow-sm"
+                className="flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-white dark:bg-[#13315C] border border-[#8DA9C4]/30 dark:border-[#8DA9C4]/20 text-xs font-medium text-[#0B2545] dark:text-white shadow-sm"
               >
-                <span className="w-1.5 h-1.5 rounded-full bg-indigo-400" />
-                <span className="font-semibold text-white">{p.name}</span>
-                <span className={`px-2 py-0.5 rounded-md text-[10px] font-mono ${p.color}`}>
+                <span className="w-1.5 h-1.5 rounded-full bg-[#1D4ED8]" />
+                <span className="font-semibold">{p.name}</span>
+                <span className="text-[10px] text-[#50657B] dark:text-[#8DA9C4]">
                   {p.status}
                 </span>
               </div>
@@ -625,350 +428,99 @@ export default function LandingPage() {
       </section>
 
       {/* ============================================================ */}
-      {/* 4. CORE FEATURES GRID */}
+      {/* 5. INTERACTIVE DASHBOARD DEMO                                */}
       {/* ============================================================ */}
-      <section id="features" className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 border-t border-slate-800/60">
-        
-        <div className="text-center max-w-3xl mx-auto mb-14">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 text-xs font-semibold uppercase tracking-wider mb-3">
-            <Zap className="w-3.5 h-3.5" />
-            Engineered For High Conversion
-          </div>
-          <h2 className="text-2xl sm:text-4xl font-extrabold text-white tracking-tight">
-            Everything you need to automate your career search
+      <section id="demo" className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-16 border-t border-[#8DA9C4]/30 dark:border-[#8DA9C4]/20">
+
+        <div className="text-center mb-8">
+          <h2 className="text-3xl font-extrabold text-[#0B2545] dark:text-white tracking-tight">
+            Explore the Application Dashboard
           </h2>
-          <p className="text-slate-400 text-xs sm:text-sm mt-2 max-w-xl mx-auto">
-            Stop filling out the same 40-question forms by hand. Let autonomous intelligence handle the application workflow.
+          <p className="text-xs sm:text-sm text-[#50657B] dark:text-[#8DA9C4] mt-1.5">
+            Preview the keyword matching and job discovery tools in your dashboard.
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-          {[
-            {
-              icon: Bot,
-              color: 'text-indigo-400 bg-indigo-500/10 border-indigo-500/20',
-              title: 'Autonomous Browser Agent',
-              description: 'Our intelligent agent handles multi-step forms across Greenhouse, Lever, and Workable with zero human drop-off.'
-            },
-            {
-              icon: Target,
-              color: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20',
-              title: 'Real-time ATS Keyword Matcher',
-              description: 'Scans recruiter job specs and ensures your application contains the exact high-impact keywords required to pass filters.'
-            },
-            {
-              icon: Layers,
-              color: 'text-violet-400 bg-violet-500/10 border-violet-500/20',
-              title: 'Unified Kanban Pipeline',
-              description: 'Every submitted role is cataloged automatically. Track status from Saved to Interview and Final Offer with zero spreadsheets.'
-            },
-            {
-              icon: Cpu,
-              color: 'text-cyan-400 bg-cyan-500/10 border-cyan-500/20',
-              title: 'Tailored Q&A Synthesis',
-              description: 'Deep reasoning models craft specific, authentic answers to custom company screening prompts in your genuine personal voice.'
-            },
-            {
-              icon: ShieldCheck,
-              color: 'text-indigo-400 bg-indigo-500/10 border-indigo-500/20',
-              title: 'Enterprise Data Vault',
-              description: 'Your contact information, resume, and credentials remain private with Supabase Row-Level Security encryption.'
-            },
-            {
-              icon: Clock,
-              color: 'text-amber-400 bg-amber-500/10 border-amber-500/20',
-              title: 'Early Bird Queue Priority',
-              description: 'Applies within the first 60 minutes of a job posting going live so your application sits at the top of the hiring manager’s stack.'
-            }
-          ].map((feat, idx) => {
-            const Icon = feat.icon
-            return (
-              <div
-                key={idx}
-                className="p-6 rounded-3xl bg-slate-900/60 border border-slate-800/80 backdrop-blur-xl hover:border-slate-700 transition-all duration-300 group flex flex-col justify-between"
-              >
-                <div>
-                  <div className={`w-11 h-11 rounded-2xl flex items-center justify-center mb-5 border ${feat.color} transition-transform group-hover:scale-105`}>
-                    <Icon className="w-5 h-5" />
+        {/* Demo Window */}
+        <div className="rounded-2xl bg-white dark:bg-[#13315C] border border-[#8DA9C4]/30 dark:border-[#8DA9C4]/20 shadow-xl overflow-hidden">
+
+          {/* Header Bar */}
+          <div className="px-5 py-3.5 bg-[#EEF2F7] dark:bg-[#0E2749] border-b border-[#8DA9C4]/30 dark:border-[#8DA9C4]/20 flex items-center justify-between gap-4">
+            <div className="flex items-center gap-2">
+              <span className="w-3 h-3 rounded-full bg-rose-400 inline-block" />
+              <span className="w-3 h-3 rounded-full bg-amber-400 inline-block" />
+              <span className="w-3 h-3 rounded-full bg-emerald-400 inline-block" />
+              <span className="ml-3 text-xs text-[#50657B] dark:text-[#8DA9C4] font-mono hidden sm:inline-block">
+                applibot://dashboard-preview
+              </span>
+            </div>
+
+            {/* View Tag */}
+            <div className="flex items-center gap-1.5 px-3 py-1 rounded-lg bg-white dark:bg-[#13315C] border border-[#8DA9C4]/30 dark:border-[#8DA9C4]/20 text-xs font-semibold text-[#1D4ED8] dark:text-[#60A5FA]">
+              <Target className="w-3.5 h-3.5 stroke-[2.5]" />
+              <span>ATS Match Radar</span>
+            </div>
+          </div>
+
+          {/* Window Body */}
+          <div className="p-6 sm:p-8">
+            <div className="space-y-4">
+              <div className="flex items-center justify-between pb-3 border-b border-[#8DA9C4]/20 text-xs text-[#50657B] dark:text-[#8DA9C4]">
+                <span>Matched listings based on profile skills</span>
+                <span className="text-[#1D4ED8] dark:text-[#60A5FA] font-medium">Ranked by Keyword Match</span>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                {[
+                  { company: 'Stripe', role: 'Staff React Engineer', score: 98, location: 'Remote', salary: '$180k - $210k', tags: ['React', 'TypeScript', 'Next.js'] },
+                  { company: 'Linear', role: 'Full Stack Product Dev', score: 94, location: 'San Francisco / Remote', salary: '$160k - $190k', tags: ['TypeScript', 'Node.js', 'Tailwind'] },
+                  { company: 'Supabase', role: 'Senior Platform Engineer', score: 91, location: 'Remote (Global)', salary: '$170k - $200k', tags: ['PostgreSQL', 'Auth', 'Go'] }
+                ].map((job, idx) => (
+                  <div key={idx} className="p-4 rounded-xl bg-[#F7F9FC] dark:bg-[#0E2749] border border-[#8DA9C4]/30 dark:border-[#8DA9C4]/20 flex flex-col justify-between">
+                    <div>
+                      <div className="flex items-center justify-between mb-2">
+                        <span className="font-bold text-xs text-[#0B2545] dark:text-white">{job.company}</span>
+                        <span className="text-xs font-semibold text-[#1D4ED8] dark:text-[#60A5FA]">
+                          {job.score}% Match
+                        </span>
+                      </div>
+                      <h4 className="font-bold text-sm text-[#0B2545] dark:text-white">{job.role}</h4>
+                      <p className="text-xs text-[#50657B] dark:text-[#8DA9C4] mt-0.5">{job.location} • {job.salary}</p>
+
+                      <div className="flex flex-wrap gap-1 mt-3">
+                        {job.tags.map((t, i) => (
+                          <span key={i} className="text-[10px] px-2 py-0.5 rounded bg-white dark:bg-[#13315C] text-[#50657B] dark:text-[#8DA9C4] border border-[#8DA9C4]/30 dark:border-[#8DA9C4]/20">
+                            {t}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="mt-4 pt-3 border-t border-[#8DA9C4]/20 flex items-center justify-between text-xs">
+                      <span className="text-[#50657B] dark:text-[#8DA9C4]">Direct link</span>
+                      <Link to="/dashboard/jobs" className="text-[#1D4ED8] dark:text-[#60A5FA] font-medium flex items-center gap-1">
+                        View details <ArrowRight className="w-3 h-3" />
+                      </Link>
+                    </div>
                   </div>
-                  <h3 className="text-base sm:text-lg font-bold text-white mb-2">{feat.title}</h3>
-                  <p className="text-slate-400 text-xs sm:text-sm leading-relaxed">{feat.description}</p>
-                </div>
-                <div className="mt-5 pt-4 border-t border-slate-800/60 flex items-center text-xs font-semibold text-slate-300 group-hover:text-indigo-400 transition-colors">
-                  <span>Learn how it works</span>
-                  <ArrowRight className="w-3.5 h-3.5 ml-1.5 transition-transform group-hover:translate-x-1" />
-                </div>
+                ))}
               </div>
-            )
-          })}
+            </div>
+          </div>
         </div>
 
       </section>
 
       {/* ============================================================ */}
-      {/* 5. ROI TIME-SAVINGS CALCULATOR */}
+      {/* 6. FREQUENTLY ASKED QUESTIONS                                */}
       {/* ============================================================ */}
-      <section className="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-        <div className="p-6 sm:p-10 rounded-3xl bg-gradient-to-br from-slate-900 via-slate-900/90 to-slate-950 border border-slate-800 shadow-2xl backdrop-blur-xl">
-          
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-            <div className="lg:col-span-7">
-              <span className="text-xs font-bold uppercase tracking-wider text-indigo-400">Time Freedom Calculator</span>
-              <h3 className="text-2xl sm:text-3xl font-extrabold text-white mt-1">
-                How much time will you get back?
-              </h3>
-              <p className="text-slate-400 text-xs sm:text-sm mt-1.5">
-                Manual applications take an average of 25 minutes each. See what you gain when our agent handles submissions.
-              </p>
-
-              <div className="mt-6">
-                <div className="flex items-center justify-between text-xs sm:text-sm font-semibold mb-2.5">
-                  <span className="text-slate-300">Target applications per week:</span>
-                  <span className="text-indigo-400 font-mono font-bold">{appCountSlider} applications</span>
-                </div>
-                <input
-                  type="range"
-                  min="10"
-                  max="100"
-                  step="5"
-                  value={appCountSlider}
-                  onChange={(e) => setAppCountSlider(Number(e.target.value))}
-                  className="w-full h-2 rounded-lg bg-slate-800 accent-indigo-500 cursor-pointer"
-                />
-                <div className="flex justify-between text-[11px] text-slate-500 font-mono mt-1">
-                  <span>10 / wk</span>
-                  <span>50 / wk</span>
-                  <span>100 / wk</span>
-                </div>
-              </div>
-            </div>
-
-            <div className="lg:col-span-5 bg-slate-950/80 rounded-2xl border border-slate-800/90 p-5 sm:p-6 flex flex-col justify-center space-y-4">
-              <div>
-                <span className="text-xs text-slate-400">Hours Saved Each Month</span>
-                <div className="text-3xl sm:text-4xl font-black text-white font-mono mt-1">
-                  {Math.round((appCountSlider * 25 * 4) / 60)}{' '}
-                  <span className="text-base font-normal text-indigo-400">hours</span>
-                </div>
-              </div>
-
-              <div className="pt-3 border-t border-slate-800/80">
-                <span className="text-xs text-slate-400">Estimated Recruiter Screenings</span>
-                <div className="text-xl sm:text-2xl font-bold text-emerald-400 font-mono mt-1">
-                  {Math.max(2, Math.round(appCountSlider * 0.12 * 4))} - {Math.max(4, Math.round(appCountSlider * 0.22 * 4))} Calls
-                </div>
-              </div>
-
-              <Link
-                to={user ? "/dashboard" : "/signup"}
-                className="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-center text-xs sm:text-sm shadow-lg shadow-indigo-600/30 transition-all cursor-pointer"
-              >
-                Claim Your 5 Free Daily Applies
-              </Link>
-            </div>
-          </div>
-
-        </div>
-      </section>
-
-      {/* ============================================================ */}
-      {/* 6. TESTIMONIALS & SOCIAL PROOF */}
-      {/* ============================================================ */}
-      <section id="testimonials" className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 border-t border-slate-800/60">
-        
-        <div className="text-center max-w-3xl mx-auto mb-14">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-semibold uppercase tracking-wider mb-3">
-            <Star className="w-3.5 h-3.5 fill-emerald-400" />
-            Proven Candidate Outcomes
-          </div>
-          <h2 className="text-2xl sm:text-4xl font-extrabold text-white tracking-tight">
-            Loved by engineers, designers, and managers
-          </h2>
-          <p className="text-slate-400 text-xs sm:text-sm mt-2">
-            Real feedback from job seekers who spent less time filling out forms and more time interviewing.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-          {[
-            {
-              name: 'Sarah Chen',
-              role: 'Staff Product Designer',
-              company: 'Hired at Fintech Scaleup',
-              quote: 'The Lever and Greenhouse auto-fill is wizardry. It submitted 60 tailored applications in 4 days. Got 5 interview invitations the following week.',
-              rating: 5
-            },
-            {
-              name: 'Marcus Brody',
-              role: 'Senior Full Stack Engineer',
-              company: 'Signed $195k Remote Offer',
-              quote: 'ATS keyword matching is spot-on. It caught 4 crucial requirements my resume was missing. The Kanban board kept all my communications seamless.',
-              rating: 5
-            },
-            {
-              name: 'Elena Rostova',
-              role: 'Engineering Manager',
-              company: 'Hired at AI Infrastructure Co',
-              quote: 'Applying while having a demanding full-time job felt impossible before this. The morning auto-apply queue ensured my resume was at the top of recruiter inboxes.',
-              rating: 5
-            }
-          ].map((t, idx) => (
-            <div
-              key={idx}
-              className="p-6 rounded-3xl bg-slate-900/60 border border-slate-800/80 backdrop-blur-xl flex flex-col justify-between"
-            >
-              <div>
-                <div className="flex items-center gap-1 text-amber-400 mb-4">
-                  {[...Array(t.rating)].map((_, i) => (
-                    <Star key={i} className="w-4 h-4 fill-amber-400" />
-                  ))}
-                </div>
-                <p className="text-slate-300 text-xs sm:text-sm leading-relaxed mb-6 italic">
-                  "{t.quote}"
-                </p>
-              </div>
-
-              <div className="flex items-center gap-3 pt-4 border-t border-slate-800/80">
-                <div className="w-9 h-9 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center font-bold text-indigo-400 text-xs">
-                  {t.name.charAt(0)}
-                </div>
-                <div>
-                  <h4 className="text-xs sm:text-sm font-bold text-white">{t.name}</h4>
-                  <p className="text-[11px] text-slate-400">{t.role} • <span className="text-emerald-400">{t.company}</span></p>
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-
-      </section>
-
-      {/* ============================================================ */}
-      {/* 7. TRANSPARENT PRICING */}
-      {/* ============================================================ */}
-      <section id="pricing" className="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-16 border-t border-slate-800/60">
-        
-        <div className="text-center max-w-3xl mx-auto mb-14">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 text-xs font-semibold uppercase tracking-wider mb-3">
-            <Award className="w-3.5 h-3.5" />
-            Simple Transparent Pricing
-          </div>
-          <h2 className="text-2xl sm:text-4xl font-extrabold text-white tracking-tight">
-            Start Free. Upgrade Only When Ready.
-          </h2>
-          <p className="text-slate-400 text-xs sm:text-sm mt-2">
-            No sneaky credit card authorizations. Use our free tier forever or power up with unlimited applies.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch">
-          
-          {/* Free Tier */}
-          <div className="p-6 sm:p-8 rounded-3xl bg-slate-900/60 border border-slate-800/80 backdrop-blur-xl flex flex-col justify-between">
-            <div>
-              <div className="inline-block px-3 py-1 rounded-full bg-slate-800 text-slate-300 text-xs font-semibold mb-4">
-                Starter Tier
-              </div>
-              <h3 className="text-xl sm:text-2xl font-bold text-white">Free Forever</h3>
-              <p className="text-slate-400 text-xs sm:text-sm mt-1">Perfect for casual scouts and verifying the platform.</p>
-              
-              <div className="my-5">
-                <span className="text-4xl font-extrabold text-white">$0</span>
-                <span className="text-slate-400 text-xs sm:text-sm ml-2">/ month</span>
-              </div>
-
-              <div className="space-y-3 text-xs sm:text-sm text-slate-300 border-t border-slate-800/80 pt-5">
-                <div className="flex items-center gap-2.5">
-                  <Check className="w-4 h-4 text-indigo-400 shrink-0" />
-                  <span>5 Free AI Applications Daily</span>
-                </div>
-                <div className="flex items-center gap-2.5">
-                  <Check className="w-4 h-4 text-indigo-400 shrink-0" />
-                  <span>Full Greenhouse & Lever Auto-Fill</span>
-                </div>
-                <div className="flex items-center gap-2.5">
-                  <Check className="w-4 h-4 text-indigo-400 shrink-0" />
-                  <span>ATS Match Scoring Radar</span>
-                </div>
-                <div className="flex items-center gap-2.5">
-                  <Check className="w-4 h-4 text-indigo-400 shrink-0" />
-                  <span>Unified Kanban Tracking Pipeline</span>
-                </div>
-              </div>
-            </div>
-
-            <Link
-              to="/signup"
-              className="mt-7 w-full py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white font-semibold text-xs sm:text-sm text-center transition-all cursor-pointer"
-            >
-              Get Started Free
-            </Link>
-          </div>
-
-          {/* Pro Tier */}
-          <div className="p-6 sm:p-8 rounded-3xl bg-gradient-to-b from-slate-900/90 to-indigo-950/40 border-2 border-indigo-500/70 shadow-2xl shadow-indigo-600/15 flex flex-col justify-between relative overflow-hidden">
-            <div className="absolute top-0 right-0 px-3.5 py-1 bg-indigo-600 text-white text-[10px] font-bold uppercase tracking-wider rounded-bl-xl">
-              Most Popular
-            </div>
-
-            <div>
-              <div className="inline-block px-3 py-1 rounded-full bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 text-xs font-semibold mb-4">
-                Unlimited Velocity
-              </div>
-              <h3 className="text-xl sm:text-2xl font-bold text-white">Pro Job Hunter</h3>
-              <p className="text-slate-400 text-xs sm:text-sm mt-1">For active candidates aiming to land offers within 30 days.</p>
-              
-              <div className="my-5">
-                <span className="text-4xl font-extrabold text-white">$19</span>
-                <span className="text-slate-400 text-xs sm:text-sm ml-2">/ month</span>
-              </div>
-
-              <div className="space-y-3 text-xs sm:text-sm text-slate-200 border-t border-slate-800/80 pt-5">
-                <div className="flex items-center gap-2.5 font-medium text-white">
-                  <Check className="w-4 h-4 text-indigo-400 shrink-0 stroke-[3]" />
-                  <span>Unlimited AI Applications Daily</span>
-                </div>
-                <div className="flex items-center gap-2.5">
-                  <Check className="w-4 h-4 text-indigo-400 shrink-0 stroke-[3]" />
-                  <span>Priority Morning Queue Dispatch (First 60 mins)</span>
-                </div>
-                <div className="flex items-center gap-2.5">
-                  <Check className="w-4 h-4 text-indigo-400 shrink-0 stroke-[3]" />
-                  <span>Custom Persona Tuning (Authentic Voice)</span>
-                </div>
-                <div className="flex items-center gap-2.5">
-                  <Check className="w-4 h-4 text-indigo-400 shrink-0 stroke-[3]" />
-                  <span>Automated Recruiter Follow-up Sequences</span>
-                </div>
-                <div className="flex items-center gap-2.5">
-                  <Check className="w-4 h-4 text-indigo-400 shrink-0 stroke-[3]" />
-                  <span>AI Mock Interview Prep & Salary Negotiator</span>
-                </div>
-              </div>
-            </div>
-
-            <Link
-              to="/signup"
-              className="mt-7 w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-indigo-600 via-indigo-500 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white font-bold text-xs sm:text-sm text-center shadow-lg shadow-indigo-600/30 transition-all cursor-pointer"
-            >
-              Start 7-Day Free Trial
-            </Link>
-          </div>
-
-        </div>
-
-      </section>
-
-      {/* ============================================================ */}
-      {/* 8. FREQUENTLY ASKED QUESTIONS */}
-      {/* ============================================================ */}
-      <section className="relative z-10 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-14 border-t border-slate-800/60">
+      <section id="faq" className="relative z-10 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-16 border-t border-[#8DA9C4]/30 dark:border-[#8DA9C4]/20">
         <div className="text-center mb-10">
-          <h2 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
+          <h2 className="text-3xl font-extrabold text-[#0B2545] dark:text-white tracking-tight">
             Frequently Asked Questions
           </h2>
-          <p className="text-slate-400 text-xs sm:text-sm mt-1.5">
-            Everything you need to know about autonomous job hunting.
+          <p className="text-sm text-[#50657B] dark:text-[#8DA9C4] mt-1.5">
+            Answers to common questions about AppliBot.
           </p>
         </div>
 
@@ -976,21 +528,20 @@ export default function LandingPage() {
           {faqs.map((faq, idx) => (
             <div
               key={idx}
-              className="rounded-2xl bg-slate-900/60 border border-slate-800/80 backdrop-blur-xl overflow-hidden transition-all"
+              className="rounded-xl bg-white dark:bg-[#13315C] border border-[#8DA9C4]/30 dark:border-[#8DA9C4]/20 overflow-hidden transition-all shadow-sm"
             >
               <button
                 onClick={() => setOpenFaq(openFaq === idx ? null : idx)}
-                className="w-full px-5 py-4 text-left flex items-center justify-between gap-4 font-semibold text-xs sm:text-sm text-white hover:text-indigo-300 transition-colors cursor-pointer"
+                className="w-full px-5 py-4 text-left flex items-center justify-between gap-4 font-semibold text-xs sm:text-sm text-[#0B2545] dark:text-white hover:text-[#1D4ED8] dark:hover:text-[#60A5FA] transition-colors cursor-pointer"
               >
                 <span>{faq.q}</span>
                 <ChevronDown
-                  className={`w-4 h-4 text-slate-400 shrink-0 transition-transform duration-200 ${
-                    openFaq === idx ? 'rotate-180 text-indigo-400' : ''
-                  }`}
+                  className={`w-4 h-4 text-[#8DA9C4] shrink-0 transition-transform duration-200 ${openFaq === idx ? 'rotate-180 text-[#1D4ED8]' : ''
+                    }`}
                 />
               </button>
               {openFaq === idx && (
-                <div className="px-5 pb-4 pt-1 text-slate-400 text-xs sm:text-sm leading-relaxed border-t border-slate-800/60">
+                <div className="px-5 pb-4 pt-1 text-[#50657B] dark:text-[#CBD5E1] text-xs sm:text-sm leading-relaxed border-t border-[#8DA9C4]/20">
                   {faq.a}
                 </div>
               )}
@@ -1000,31 +551,23 @@ export default function LandingPage() {
       </section>
 
       {/* ============================================================ */}
-      {/* 9. BOTTOM CALL TO ACTION BANNER */}
+      {/* 7. BOTTOM CALL TO ACTION BANNER                              */}
       {/* ============================================================ */}
       <section className="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
-        <div className="p-8 sm:p-12 rounded-3xl bg-slate-900/80 border border-slate-800/90 backdrop-blur-2xl shadow-2xl relative overflow-hidden text-center">
-          <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-indigo-500/60 to-transparent" />
-          
-          <div className="relative z-10 max-w-2xl mx-auto">
-            <h2 className="text-2xl sm:text-4xl font-extrabold text-white tracking-tight leading-tight">
-              Ready to let your AI agent land your next role?
+        <div className="p-8 sm:p-12 rounded-2xl bg-white dark:bg-[#13315C] border border-[#8DA9C4]/30 dark:border-[#8DA9C4]/20 shadow-xl text-center">
+          <div className="max-w-2xl mx-auto">
+            <h2 className="text-2xl sm:text-4xl font-extrabold text-[#0B2545] dark:text-white tracking-tight leading-tight">
+              Ready to streamline your job search?
             </h2>
-            <p className="text-slate-400 text-xs sm:text-sm mt-3">
-              Join thousands of job hunters who automated their application workflow today.
+            <p className="text-[#50657B] dark:text-[#8DA9C4] text-xs sm:text-sm mt-3">
+              Join applicants who track and manage their applications with AppliBot today.
             </p>
-            <div className="mt-7 flex flex-col sm:flex-row items-center justify-center gap-3">
+            <div className="mt-7 flex items-center justify-center">
               <Link
-                to="/signup"
-                className="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 via-indigo-500 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white font-semibold text-xs sm:text-sm shadow-lg shadow-indigo-600/30 transition-all cursor-pointer"
+                to={user ? "/dashboard" : "/signup"}
+                className="w-full sm:w-auto px-7 py-3 rounded-xl bg-[#1D4ED8] hover:bg-[#1E40AF] text-white font-semibold text-xs sm:text-sm shadow-md shadow-[#1D4ED8]/25 transition-all cursor-pointer"
               >
-                Start Applying Free Now
-              </Link>
-              <Link
-                to="/signin"
-                className="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-medium text-xs sm:text-sm transition-all cursor-pointer"
-              >
-                Sign In to Account
+                Get Started Free
               </Link>
             </div>
           </div>
@@ -1032,25 +575,163 @@ export default function LandingPage() {
       </section>
 
       {/* ============================================================ */}
-      {/* 10. FOOTER */}
+      {/* 8. FOOTER (Designed strictly after Reference Image 3)        */}
       {/* ============================================================ */}
-      <footer className="border-t border-slate-800/80 bg-slate-950/90 py-8 relative z-10">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
-          <div className="flex items-center gap-3">
-            <div className="w-7 h-7 rounded-xl bg-gradient-to-tr from-indigo-600 to-violet-500 flex items-center justify-center text-white shadow-sm">
-              <Sparkles className="w-3.5 h-3.5" />
+      <footer className="border-t border-[#8DA9C4]/30 dark:border-[#8DA9C4]/20 bg-[#F7F9FC] dark:bg-[#081D37] py-12 relative z-10 transition-colors duration-200">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+
+          {/* Main Footer Row: Brand Logo + 4 Link Columns */}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-8 pb-10">
+
+            {/* Column 1: Brand & Description */}
+            <div className="lg:col-span-1 flex flex-col items-start">
+              <Link to="/" className="flex items-center gap-2.5 mb-3">
+                <div className="w-8 h-8 rounded-xl bg-[#1D4ED8] flex items-center justify-center text-white shadow-sm">
+                  <Sparkles className="w-4 h-4" />
+                </div>
+                <span className="font-bold text-[#0B2545] dark:text-white text-base">
+                  AppliBot
+                </span>
+              </Link>
+              <p className="text-xs text-[#50657B] dark:text-[#8DA9C4] leading-relaxed">
+                Modern job discovery, ATS keyword matching, and application tracking.
+              </p>
             </div>
-            <span className="font-bold text-white text-xs sm:text-sm">AppliBot AI</span>
-            <span className="text-slate-700">|</span>
-            <span>© {new Date().getFullYear()} AppliBot AI. All rights reserved.</span>
+
+            {/* Column 2: Follow Us (GitHub & Email Redirect Links) */}
+            <div>
+              <h4 className="text-xs font-bold uppercase tracking-wider text-[#0B2545] dark:text-white mb-3">
+                Follow Us
+              </h4>
+              <ul className="space-y-2 text-xs text-[#50657B] dark:text-[#8DA9C4]">
+                <li>
+                  <a
+                    href={GITHUB_PROFILE_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="hover:text-[#1D4ED8] dark:hover:text-white transition-colors flex items-center gap-1.5"
+                  >
+                    <GithubIcon className="w-3.5 h-3.5" />
+                    <span>Github</span>
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href={CONTACT_EMAIL}
+                    className="hover:text-[#1D4ED8] dark:hover:text-white transition-colors flex items-center gap-1.5"
+                  >
+                    <Mail className="w-3.5 h-3.5" />
+                    <span>Email</span>
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href={LINKEDIN_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="hover:text-[#1D4ED8] dark:hover:text-white transition-colors flex items-center gap-1.5"
+                  >
+                    <LinkedinIcon className="w-3.5 h-3.5" />
+                    <span>LinkedIn</span>
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="https://twitter.com"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="hover:text-[#1D4ED8] dark:hover:text-white transition-colors flex items-center gap-1.5"
+                  >
+                    <TwitterIcon className="w-3.5 h-3.5" />
+                    <span>Twitter</span>
+                  </a>
+                </li>
+              </ul>
+            </div>
+
+            {/* Column 3: Platforms */}
+            <div>
+              <h4 className="text-xs font-bold uppercase tracking-wider text-[#0B2545] dark:text-white mb-3">
+                Platforms
+              </h4>
+              <ul className="space-y-2 text-xs text-[#50657B] dark:text-[#8DA9C4]">
+                <li>Naukri</li>
+                <li>Indeed</li>
+                <li>Greenhouse</li>
+                <li>Glassdoor</li>
+              </ul>
+            </div>
+
+            {/* Column 4: About */}
+            <div>
+              <h4 className="text-xs font-bold uppercase tracking-wider text-[#0B2545] dark:text-white mb-3">
+                About
+              </h4>
+              <ul className="space-y-2 text-xs text-[#50657B] dark:text-[#8DA9C4]">
+                <li>
+                  <a href="#features" className="hover:text-[#1D4ED8] dark:hover:text-white transition-colors">
+                    Features
+                  </a>
+                </li>
+                <li>
+                  <a href="#how-it-works" className="hover:text-[#1D4ED8] dark:hover:text-white transition-colors">
+                    How it works
+                  </a>
+                </li>
+                <li>
+                  <a href="#faq" className="hover:text-[#1D4ED8] dark:hover:text-white transition-colors">
+                    FAQ
+                  </a>
+                </li>
+                <li>
+                  <Link to="/signin" className="hover:text-[#1D4ED8] dark:hover:text-white transition-colors">
+                    Sign in
+                  </Link>
+                </li>
+              </ul>
+            </div>
+
+            {/* Column 5: Community */}
+            <div>
+              <h4 className="text-xs font-bold uppercase tracking-wider text-[#0B2545] dark:text-white mb-3">
+                Community
+              </h4>
+              <ul className="space-y-2 text-xs text-[#50657B] dark:text-[#8DA9C4]">
+                <li>
+                  <a
+                    href={GITHUB_REPO_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="hover:text-[#1D4ED8] dark:hover:text-white transition-colors"
+                  >
+                    Repository
+                  </a>
+                </li>
+                <li>
+                  <a href="#" className="hover:text-[#1D4ED8] dark:hover:text-white transition-colors">
+                    Documentation
+                  </a>
+                </li>
+                <li>
+                  <a href="#" className="hover:text-[#1D4ED8] dark:hover:text-white transition-colors">
+                    Privacy Policy
+                  </a>
+                </li>
+                <li>
+                  <a href="#" className="hover:text-[#1D4ED8] dark:hover:text-white transition-colors">
+                    Terms of Service
+                  </a>
+                </li>
+              </ul>
+            </div>
+
           </div>
 
-          <div className="flex items-center gap-5">
-            <a href="#features" className="hover:text-slate-300 transition-colors">Features</a>
-            <a href="#demo" className="hover:text-slate-300 transition-colors">How it works</a>
-            <a href="#pricing" className="hover:text-slate-300 transition-colors">Pricing</a>
-            <Link to="/signin" className="hover:text-slate-300 transition-colors">Sign in</Link>
+          {/* Bottom Copyright Line (matching Reference Image 3) */}
+          <div className="pt-6 border-t border-[#8DA9C4]/30 dark:border-[#8DA9C4]/20 text-center text-xs text-[#50657B] dark:text-[#8DA9C4]">
+            © {new Date().getFullYear()} AppliBot. Built with React & Tailwind CSS.
           </div>
+
         </div>
       </footer>
 

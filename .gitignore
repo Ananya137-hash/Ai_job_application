@@ -21,3 +21,6 @@ Frontend/bin/
 # IDE / Editor
 .vscode/
 .idea/
+
+# promt file
+Promt.md

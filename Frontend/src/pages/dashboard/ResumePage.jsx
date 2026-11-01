@@ -328,21 +328,14 @@ export default function ResumePage() {
   return (
     <div className="space-y-8 animate-in fade-in duration-300 pb-16">
       {/* Top Banner Card */}
-      <div className="relative overflow-hidden rounded-3xl bg-slate-900/90 border border-slate-800 p-6 sm:p-8 backdrop-blur-xl shadow-xl">
-        <div className="absolute top-0 right-0 -mt-12 -mr-12 w-96 h-96 bg-indigo-600/10 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute bottom-0 left-1/3 -mb-16 w-80 h-80 bg-violet-600/10 rounded-full blur-3xl pointer-events-none" />
-
+      <div className="relative overflow-hidden rounded-2xl bg-white dark:bg-[#13315C] border border-[#8DA9C4]/30 dark:border-[#8DA9C4]/20 p-6 sm:p-8 shadow-sm dark:shadow-xl transition-colors duration-200">
         <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
           <div>
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/10 border border-indigo-500/20 text-indigo-300 text-xs font-semibold mb-3">
-              <FileText className="w-3.5 h-3.5 text-indigo-400" />
-              <span>Resume Management & Storage</span>
-            </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-[#0B2545] dark:text-white tracking-tight">
               Resume Vault
             </h1>
-            <p className="text-xs sm:text-sm text-slate-400 mt-1 max-w-xl leading-relaxed">
-              Store multiple tailored resumes in Supabase Storage. Designate a primary resume to power automated AI job applications and tailor alternate versions for specific niches.
+            <p className="text-xs sm:text-sm text-[#50657B] dark:text-[#8DA9C4] mt-1 max-w-xl leading-relaxed">
+              Manage and store your tailored resumes in secure storage. Designate a primary resume for ATS skill matching and track versions for different roles.
             </p>
           </div>
 
@@ -354,7 +347,7 @@ export default function ResumePage() {
               setUploadError('')
               setIsUploadModalOpen(true)
             }}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white text-sm font-semibold shadow-lg shadow-indigo-600/25 hover:shadow-indigo-600/35 transition cursor-pointer shrink-0 self-start sm:self-auto"
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#1D4ED8] hover:bg-[#1E40AF] text-white text-sm font-semibold shadow-md shadow-[#1D4ED8]/25 transition cursor-pointer shrink-0 self-start sm:self-auto"
           >
             <Plus className="w-4 h-4" />
             <span>Upload New Resume</span>

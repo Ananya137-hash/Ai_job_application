@@ -20,6 +20,8 @@ export default function JobCard({
   onApplyClick,
   isSaved,
   isApplied,
+  applicationStatus,
+  applyMethod,
 }) {
   const [logoError, setLogoError] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
@@ -49,6 +51,20 @@ export default function JobCard({
     if (score >= 90) return 'Strong Alignment'
     if (score >= 75) return 'Good Alignment'
     return 'Moderate Alignment'
+  }
+
+  // Application lifecycle status badge styling
+  const getStatusBadge = (status) => {
+    const statusMap = {
+      in_queue: { label: 'In Queue', className: 'bg-amber-500/10 text-amber-500 dark:text-amber-400 border-amber-500/20' },
+      scanning: { label: 'Scanning', className: 'bg-blue-500/10 text-blue-500 dark:text-blue-400 border-blue-500/20' },
+      missing_info: { label: 'Missing Info', className: 'bg-orange-500/10 text-orange-500 dark:text-orange-400 border-orange-500/20' },
+      filling: { label: 'Filling', className: 'bg-violet-500/10 text-violet-500 dark:text-violet-400 border-violet-500/20' },
+      applied: { label: 'Applied', className: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20' },
+      needs_review: { label: 'Needs Review', className: 'bg-rose-500/10 text-rose-500 dark:text-rose-400 border-rose-500/20' },
+      failed: { label: 'Failed', className: 'bg-red-500/10 text-red-500 dark:text-red-400 border-red-500/20' },
+    }
+    return statusMap[status] || { label: status, className: 'bg-slate-500/10 text-slate-500 dark:text-slate-400 border-slate-500/20' }
   }
 
   // Color scheme for match score
@@ -96,16 +112,16 @@ export default function JobCard({
   }
 
   return (
-    <div className="group relative bg-slate-900/90 hover:bg-slate-900 border border-slate-800/80 hover:border-slate-700/80 rounded-3xl p-5 sm:p-6 transition-all duration-300 shadow-xl hover:shadow-2xl hover:shadow-indigo-950/20 flex flex-col justify-between">
+    <div className="group relative bg-white dark:bg-[#13315C] border border-[#8DA9C4]/40 dark:border-[#8DA9C4]/20 rounded-2xl p-5 sm:p-6 transition-all duration-300 shadow-sm hover:shadow-md dark:hover:border-[#1D4ED8]/50 flex flex-col justify-between">
       {/* Top ambient hover accent */}
-      <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-transparent via-indigo-500/0 group-hover:via-indigo-500/40 to-transparent rounded-t-3xl transition-all duration-500" />
+      <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-transparent via-[#1D4ED8]/0 group-hover:via-[#1D4ED8]/40 to-transparent rounded-t-2xl transition-all duration-500" />
 
       <div>
         {/* Top Header Row: Company Logo + Title + Platform Badge & Alignment */}
         <div className="flex items-start justify-between gap-4">
           <div className="flex items-start gap-3.5 min-w-0">
             {/* Company Logo / Fallback Avatar */}
-            <div className="w-12 h-12 rounded-2xl bg-slate-950 border border-slate-800/90 flex items-center justify-center shrink-0 overflow-hidden shadow-inner p-1">
+            <div className="w-12 h-12 rounded-2xl bg-[#F7F9FC] dark:bg-[#0B2545] border border-slate-200 dark:border-slate-800 flex items-center justify-center shrink-0 overflow-hidden shadow-inner p-1">
               {job.company_logo && !logoError ? (
                 <img
                   src={job.company_logo}
@@ -114,7 +130,7 @@ export default function JobCard({
                   className="w-full h-full object-cover rounded-xl"
                 />
               ) : (
-                <div className="w-full h-full bg-gradient-to-br from-indigo-600/30 to-violet-600/30 rounded-xl flex items-center justify-center text-indigo-300 font-bold text-base">
+                <div className="w-full h-full bg-[#1D4ED8]/10 text-[#1D4ED8] dark:text-[#8DA9C4] rounded-xl flex items-center justify-center font-bold text-base">
                   {job.company?.charAt(0)?.toUpperCase() || 'C'}
                 </div>
               )}
@@ -123,11 +139,17 @@ export default function JobCard({
             {/* Title & Company Row */}
             <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
-                <h3 className="text-base sm:text-lg font-bold text-slate-100 group-hover:text-white transition-colors truncate">
+                <h3 className="text-base sm:text-lg font-bold text-[#0B2545] dark:text-[#F7F9FC] group-hover:text-[#1D4ED8] dark:group-hover:text-white transition-colors truncate">
                   {job.title}
                 </h3>
-                {isCurrentlyApplied && (
-                  <span className="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 shrink-0">
+                {applicationStatus ? (
+                  <span className={`inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-md border shrink-0 ${getStatusBadge(applicationStatus).className}`}>
+                    {applicationStatus === 'applied' ? <CheckCircle2 className="w-3 h-3" /> : <span className="w-1.5 h-1.5 rounded-full bg-current animate-pulse" />}
+                    {getStatusBadge(applicationStatus).label}
+                    {applyMethod && <span className="text-[9px] opacity-60 ml-0.5">({applyMethod === 'auto' ? 'AI' : 'Manual'})</span>}
+                  </span>
+                ) : isCurrentlyApplied && (
+                  <span className="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 shrink-0">
                     <CheckCircle2 className="w-3 h-3" />
                     Applied
                   </span>
@@ -136,11 +158,11 @@ export default function JobCard({
 
               {/* Company + Verified Check + Platform Pill */}
               <div className="flex items-center gap-2 mt-1 flex-wrap text-xs">
-                <span className="text-slate-300 font-semibold flex items-center gap-1">
+                <span className="text-slate-700 dark:text-slate-300 font-semibold flex items-center gap-1">
                   {job.company}
-                  <CheckCircle2 className="w-3.5 h-3.5 text-indigo-400" />
+                  <CheckCircle2 className="w-3.5 h-3.5 text-[#1D4ED8]" />
                 </span>
-                <span className="text-slate-600">•</span>
+                <span className="text-slate-400 dark:text-slate-600">•</span>
                 <span
                   className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md border text-[11px] font-semibold ${platformMeta.badgeClass}`}
                 >
@@ -169,7 +191,7 @@ export default function JobCard({
                 <span>{matchScore}% Match</span>
               </div>
               {/* Alignment Text */}
-              <div className="text-[11px] text-slate-400 font-medium mt-1">
+              <div className="text-[11px] text-slate-500 dark:text-slate-400 font-medium mt-1">
                 {alignmentText}
               </div>
             </div>
@@ -179,54 +201,55 @@ export default function JobCard({
               onClick={handleSaveClick}
               disabled={isSaving}
               aria-label={isCurrentlySaved ? 'Remove from saved' : 'Save job'}
-              className={`p-2 rounded-xl border transition-all duration-200 cursor-pointer ${isCurrentlySaved
-                  ? 'bg-indigo-500/20 border-indigo-500/40 text-indigo-400 shadow-sm'
-                  : 'bg-slate-800/80 hover:bg-slate-800 border-slate-700/80 text-slate-400 hover:text-slate-200'
-                }`}
+              className={`p-2 rounded-xl border transition-all duration-200 cursor-pointer ${
+                isCurrentlySaved
+                  ? 'bg-[#1D4ED8]/15 border-[#1D4ED8]/40 text-[#1D4ED8] shadow-sm'
+                  : 'bg-slate-100 dark:bg-[#0B2545]/70 hover:bg-slate-200 dark:hover:bg-[#0B2545] border-slate-200 dark:border-slate-700/80 text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'
+              }`}
             >
               <Bookmark
-                className={`w-4 h-4 transition-transform duration-200 ${isCurrentlySaved ? 'fill-indigo-400 scale-105' : ''
-                  }`}
+                className={`w-4 h-4 transition-transform duration-200 ${
+                  isCurrentlySaved ? 'fill-[#1D4ED8] scale-105' : ''
+                }`}
               />
             </button>
           </div>
         </div>
 
-        {/* Full-Width Glowing Progress Bar directly below Title/Match */}
-        <div className="mt-4 w-full bg-slate-800/80 h-1.5 rounded-full overflow-hidden">
+        {/* Full-Width Progress Bar */}
+        <div className="mt-4 w-full bg-slate-100 dark:bg-slate-800/80 h-1.5 rounded-full overflow-hidden">
           <div
             className={`h-full rounded-full transition-all duration-700 ${matchStyle.bar}`}
             style={{ width: `${Math.min(matchScore, 100)}%` }}
           />
         </div>
 
-        {/* Metadata Details Row: Location, Salary (in LPA in Rs), Job Type, Experience */}
+        {/* Metadata Details Row: Location, Salary, Job Type, Experience */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mt-4 text-xs">
           {/* Location */}
-          <div className="flex items-center gap-1.5 text-slate-300 bg-slate-950/60 px-2.5 py-1.5 rounded-xl border border-slate-800/80">
-            <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+          <div className="flex items-center gap-1.5 text-slate-700 dark:text-slate-300 bg-[#F7F9FC] dark:bg-[#0B2545]/60 px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800">
+            <MapPin className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 shrink-0" />
             <span className="truncate" title={job.location}>
               {job.location || 'Bengaluru, India'}
             </span>
           </div>
 
           {/* Salary in LPA in Rupees */}
-          <div className="flex items-center gap-1.5 text-emerald-400 bg-emerald-500/5 px-2.5 py-1.5 rounded-xl border border-emerald-500/20 font-semibold">
-            <span className="font-bold text-emerald-400"></span>
+          <div className="flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400 bg-emerald-500/5 px-2.5 py-1.5 rounded-xl border border-emerald-500/20 font-semibold">
             <span className="truncate" title={formattedSalary}>
               {formattedSalary}
             </span>
           </div>
 
           {/* Job Type */}
-          <div className="flex items-center gap-1.5 text-slate-300 bg-slate-950/60 px-2.5 py-1.5 rounded-xl border border-slate-800/80">
-            <Briefcase className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+          <div className="flex items-center gap-1.5 text-slate-700 dark:text-slate-300 bg-[#F7F9FC] dark:bg-[#0B2545]/60 px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800">
+            <Briefcase className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 shrink-0" />
             <span className="truncate">{job.job_type || 'Full-time'}</span>
           </div>
 
           {/* Experience Level */}
-          <div className="flex items-center gap-1.5 text-slate-300 bg-slate-950/60 px-2.5 py-1.5 rounded-xl border border-slate-800/80">
-            <GraduationCap className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+          <div className="flex items-center gap-1.5 text-slate-700 dark:text-slate-300 bg-[#F7F9FC] dark:bg-[#0B2545]/60 px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800">
+            <GraduationCap className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 shrink-0" />
             <span className="truncate" title={job.experience_level}>
               {job.experience_level || 'Fresher'}
             </span>
@@ -235,7 +258,7 @@ export default function JobCard({
 
         {/* Short Description */}
         {job.description && (
-          <p className="text-xs text-slate-400 line-clamp-2 mt-3.5 leading-relaxed">
+          <p className="text-xs text-slate-600 dark:text-slate-400 line-clamp-2 mt-3.5 leading-relaxed">
             {job.description}
           </p>
         )}
@@ -246,13 +269,13 @@ export default function JobCard({
             {tags.slice(0, 5).map((tag, idx) => (
               <span
                 key={idx}
-                className="text-[11px] font-medium px-2.5 py-0.5 rounded-lg bg-slate-950/80 text-slate-300 border border-slate-800"
+                className="text-[11px] font-medium px-2.5 py-0.5 rounded-md bg-[#F7F9FC] dark:bg-[#0B2545]/60 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-800"
               >
                 {tag}
               </span>
             ))}
             {tags.length > 5 && (
-              <span className="text-[10px] text-slate-400 px-1.5 py-0.5">
+              <span className="text-[10px] text-slate-500 dark:text-slate-400 px-1.5 py-0.5">
                 +{tags.length - 5} more
               </span>
             )}
@@ -260,9 +283,9 @@ export default function JobCard({
         )}
       </div>
 
-      {/* Action Footer: Apply Now button & Save Status */}
-      <div className="mt-5 pt-4 border-t border-slate-800/80 flex items-center justify-between gap-3">
-        <div className="text-[11px] text-slate-400 hidden sm:block">
+      {/* Action Footer: Apply button & Save Status */}
+      <div className="mt-5 pt-4 border-t border-slate-200 dark:border-slate-800/80 flex items-center justify-between gap-3">
+        <div className="text-[11px] text-slate-500 dark:text-slate-400 hidden sm:block">
           {job.fetched_at ? (
             <span>Verified opportunity • Fast response</span>
           ) : (
@@ -275,10 +298,11 @@ export default function JobCard({
           <button
             onClick={handleSaveClick}
             disabled={isSaving}
-            className={`sm:hidden px-3 py-2 rounded-xl text-xs font-medium border flex items-center gap-1.5 transition-colors cursor-pointer ${isCurrentlySaved
-                ? 'bg-indigo-500/20 text-indigo-400 border-indigo-500/30'
-                : 'bg-slate-800 text-slate-300 border-slate-700'
-              }`}
+            className={`sm:hidden px-3 py-2 rounded-xl text-xs font-medium border flex items-center gap-1.5 transition-colors cursor-pointer ${
+              isCurrentlySaved
+                ? 'bg-[#1D4ED8]/15 text-[#1D4ED8] border-[#1D4ED8]/30'
+                : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700'
+            }`}
           >
             <Bookmark
               className={`w-3.5 h-3.5 ${isCurrentlySaved ? 'fill-current' : ''}`}
@@ -289,7 +313,7 @@ export default function JobCard({
           {/* Primary Apply Action Button */}
           <button
             onClick={handleApplyNow}
-            className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 via-indigo-500 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white font-medium text-xs sm:text-sm shadow-lg shadow-indigo-950/50 hover:shadow-indigo-900/40 transition-all duration-200 cursor-pointer group/btn"
+            className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#1D4ED8] hover:bg-[#1D4ED8]/90 text-white font-medium text-xs sm:text-sm shadow-md transition-all duration-200 cursor-pointer group/btn"
           >
             <span>Open Job URL to Apply</span>
             <ExternalLink className="w-3.5 h-3.5 transition-transform group-hover/btn:translate-x-0.5 group-hover/btn:-translate-y-0.5" />

@@ -79,13 +79,13 @@ export default function DashboardLayout({ children }) {
         '--sidebar-width': '16.5rem',
         '--sidebar-width-icon': '4.5rem',
       }}
-      className="bg-slate-950 text-slate-100 min-h-screen"
+      className="bg-[#F7F9FC] dark:bg-[#0B2545] text-[#0B2545] dark:text-[#F7F9FC] min-h-screen"
     >
       <TooltipProvider delay={100}>
-        <div className="min-h-screen w-full bg-slate-950 text-slate-100 flex relative selection:bg-indigo-500/30 selection:text-indigo-200">
-          {/* Ambient Background Glow */}
-          <div className="fixed top-[-5%] left-1/4 w-[600px] h-[300px] bg-indigo-600/10 rounded-full blur-[140px] pointer-events-none z-0" />
-          <div className="fixed top-[20%] right-[-5%] w-[400px] h-[400px] bg-violet-600/10 rounded-full blur-[130px] pointer-events-none z-0" />
+        <div className="min-h-screen w-full bg-[#F7F9FC] dark:bg-[#0B2545] text-[#0B2545] dark:text-[#F7F9FC] flex relative selection:bg-[#1D4ED8]/20 selection:text-[#1D4ED8] transition-colors duration-200">
+          {/* Ambient Background Glow (Corporate Cloud subtle tint) */}
+          <div className="fixed top-[-5%] left-1/4 w-[600px] h-[300px] bg-[#1D4ED8]/5 dark:bg-[#1D4ED8]/10 rounded-full blur-[140px] pointer-events-none z-0" />
+          <div className="fixed top-[20%] right-[-5%] w-[400px] h-[400px] bg-[#8DA9C4]/10 dark:bg-[#8DA9C4]/5 rounded-full blur-[130px] pointer-events-none z-0" />
 
           {/* Collapsible Sidebar */}
           <AppSidebar />
