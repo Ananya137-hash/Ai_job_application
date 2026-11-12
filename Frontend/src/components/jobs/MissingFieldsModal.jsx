@@ -1,7 +1,6 @@
-import React, { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import {
   X,
-  Sparkles,
   AlertCircle,
   Save,
   Loader2,
@@ -13,7 +12,7 @@ import {
   Mail,
   Upload,
   CheckCircle2,
-  ShieldCheck
+  ShieldCheck,
 } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { supabase } from '../../supabaseClient'
@@ -22,15 +21,12 @@ import { toast } from 'sonner'
 
 function LinkedInIcon(props) {
   return (
-    <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" {...props}>
+    <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true" {...props}>
       <path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.46 10.9h2.8v8.37h-2.8v-8.37M7.86 6.55a1.63 1.63 0 1 0 0 3.26 1.63 1.63 0 0 0 0-3.26Z" />
     </svg>
   )
 }
 
-/**
- * Standard field mapping rules for ATS form requirements
- */
 const FIELD_CONFIGS = {
   phone: {
     label: 'Phone Number',
@@ -38,7 +34,7 @@ const FIELD_CONFIGS = {
     type: 'tel',
     placeholder: '+91 98765 43210 or +1 (555) 012-3456',
     helper: 'Used by employers and ATS to contact you for initial phone screens.',
-    profileKey: 'phone'
+    profileKey: 'phone',
   },
   full_name: {
     label: 'Full Name',
@@ -46,7 +42,7 @@ const FIELD_CONFIGS = {
     type: 'text',
     placeholder: 'e.g. Alex Johnson',
     helper: 'Your first and last name as it should appear on the job application.',
-    profileKey: 'full_name'
+    profileKey: 'full_name',
   },
   location: {
     label: 'Current Location / City',
@@ -54,7 +50,7 @@ const FIELD_CONFIGS = {
     type: 'text',
     placeholder: 'e.g. Bengaluru, India or Remote',
     helper: 'Your current city and country or preferred work location.',
-    profileKey: 'location'
+    profileKey: 'location',
   },
   linkedin_url: {
     label: 'LinkedIn Profile URL',
@@ -62,7 +58,7 @@ const FIELD_CONFIGS = {
     type: 'url',
     placeholder: 'https://linkedin.com/in/yourusername',
     helper: 'Direct link to your verified LinkedIn public profile.',
-    profileKey: 'linkedin_url'
+    profileKey: 'linkedin_url',
   },
   website: {
     label: 'Portfolio / Website URL',
@@ -70,7 +66,7 @@ const FIELD_CONFIGS = {
     type: 'url',
     placeholder: 'https://yourportfolio.dev or GitHub profile',
     helper: 'Personal website, portfolio, or GitHub profile link.',
-    profileKey: 'website'
+    profileKey: 'website',
   },
   email: {
     label: 'Email Address',
@@ -78,13 +74,10 @@ const FIELD_CONFIGS = {
     type: 'email',
     placeholder: 'yourname@example.com',
     helper: 'Primary contact email for application status notifications.',
-    profileKey: 'email'
-  }
+    profileKey: 'email',
+  },
 }
 
-/**
- * Normalizes any detected missing field string to our standard field key
- */
 function resolveFieldKey(fieldName) {
   const lower = (fieldName || '').toLowerCase().trim()
   if (lower.includes('phone') || lower.includes('mobile') || lower.includes('contact')) return 'phone'
@@ -94,7 +87,6 @@ function resolveFieldKey(fieldName) {
   if (lower.includes('linkedin')) return 'linkedin_url'
   if (lower.includes('website') || lower.includes('portfolio') || lower.includes('github')) return 'website'
   if (lower.includes('resume') || lower.includes('cv')) return 'resume'
-  // Fallback slug
   return lower.replace(/[^a-z0-9]/g, '_')
 }
 
@@ -104,9 +96,10 @@ export default function MissingFieldsModal({
   missingFields = [],
   applicationId = null,
   job = null,
-  onSaved
+  onSaved,
 }) {
   const { user, profile, refreshProfile } = useAuth()
+  const userId = user?.id
   const [formData, setFormData] = useState({})
   const [isSaving, setIsSaving] = useState(false)
   const [resumeFile, setResumeFile] = useState(null)
@@ -114,8 +107,7 @@ export default function MissingFieldsModal({
   const [existingResumes, setExistingResumes] = useState([])
   const [selectedResumeId, setSelectedResumeId] = useState('')
 
-  // Deduplicate and resolve field keys
-  const resolvedFieldItems = React.useMemo(() => {
+  const resolvedFieldItems = useMemo(() => {
     const items = []
     const seen = new Set()
     for (const rawName of missingFields) {
@@ -130,43 +122,58 @@ export default function MissingFieldsModal({
             icon: FileText,
             type: 'text',
             placeholder: `Enter ${rawName}`,
-            helper: `Required field detected on employer portal.`,
-            profileKey: key
-          }
+            helper: 'Required field detected on employer portal.',
+            profileKey: key,
+          },
         })
       }
     }
     return items
   }, [missingFields])
 
-  // Initialize form state from existing user profile
   useEffect(() => {
-    if (isOpen) {
-      const initial = {}
-      resolvedFieldItems.forEach(({ key, config }) => {
-        if (key !== 'resume') {
-          initial[key] = profile?.[config.profileKey] || ''
-        }
-      })
-      setFormData(initial)
+    if (!isOpen) return
+    let active = true
 
-      // Fetch user's existing resumes in case resume is missing
-      if (user?.id) {
-        supabase
-          .from('resumes')
-          .select('*')
-          .eq('user_id', user.id)
-          .order('created_at', { ascending: false })
-          .then(({ data }) => {
-            if (data && data.length > 0) {
-              setExistingResumes(data)
-              const primary = data.find((r) => r.is_primary) || data[0]
-              setSelectedResumeId(primary.id)
-            }
-          })
+    const initial = {}
+    resolvedFieldItems.forEach(({ key, config }) => {
+      if (key !== 'resume') {
+        initial[key] = profile?.[config.profileKey] || ''
       }
+    })
+
+    Promise.resolve().then(() => {
+      if (active) setFormData(initial)
+    })
+
+    if (userId) {
+      supabase
+        .from('resumes')
+        .select('*')
+        .eq('user_id', userId)
+        .order('created_at', { ascending: false })
+        .then(({ data }) => {
+          if (active && data && data.length > 0) {
+            setExistingResumes(data)
+            const primary = data.find((r) => r.is_primary) || data[0]
+            setSelectedResumeId(primary.id)
+          }
+        })
     }
-  }, [isOpen, resolvedFieldItems, profile, user?.id])
+
+    return () => {
+      active = false
+    }
+  }, [isOpen, resolvedFieldItems, profile, userId])
+
+  useEffect(() => {
+    if (!isOpen) return
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape' && !isSaving) onClose()
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [isOpen, isSaving, onClose])
 
   if (!isOpen) return null
 
@@ -174,13 +181,12 @@ export default function MissingFieldsModal({
     setFormData((prev) => ({ ...prev, [key]: value }))
   }
 
-  // Handle resume file upload if resume was required
   const handleResumeUpload = async (file) => {
-    if (!file || !user?.id) return
+    if (!file || !userId) return
     setIsUploadingResume(true)
     try {
       const ext = file.name.split('.').pop()
-      const storagePath = `${user.id}/${Date.now()}_${file.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`
+      const storagePath = `${userId}/${Date.now()}_${file.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`
 
       const { error: uploadErr } = await supabase.storage
         .from('resumes')
@@ -188,32 +194,27 @@ export default function MissingFieldsModal({
 
       if (uploadErr) throw uploadErr
 
-      // Insert record in resumes table and set as primary
-      await supabase
-        .from('resumes')
-        .update({ is_primary: false })
-        .eq('user_id', user.id)
+      await supabase.from('resumes').update({ is_primary: false }).eq('user_id', userId)
 
       const { data: newResume, error: dbErr } = await supabase
         .from('resumes')
         .insert({
-          user_id: user.id,
+          user_id: userId,
           file_name: file.name,
           file_url: storagePath,
           file_type: ext,
           file_size: file.size,
-          is_primary: true
+          is_primary: true,
         })
         .select()
         .single()
 
       if (dbErr) throw dbErr
 
-      // Update user profile primary_resume_id
       await supabase
         .from('profiles')
         .update({ primary_resume_id: newResume.id })
-        .eq('id', user.id)
+        .eq('id', userId)
 
       setSelectedResumeId(newResume.id)
       setResumeFile(file)
@@ -226,15 +227,13 @@ export default function MissingFieldsModal({
     }
   }
 
-  // Save missing information to database
   const handleSave = async (e) => {
     e.preventDefault()
-    if (!user?.id) {
+    if (!userId) {
       toast.error('Authentication required.')
       return
     }
 
-    // Validate that inputs are not empty
     for (const item of resolvedFieldItems) {
       if (item.key === 'resume') {
         if (!selectedResumeId && !resumeFile && existingResumes.length === 0) {
@@ -253,8 +252,6 @@ export default function MissingFieldsModal({
     setIsSaving(true)
     try {
       const backendUrl = import.meta.env.VITE_BACKEND_URL || 'http://localhost:8000'
-
-      // Prepare database profile updates
       const profileUpdates = {}
       resolvedFieldItems.forEach(({ key, config }) => {
         if (key !== 'resume' && formData[key]) {
@@ -262,45 +259,41 @@ export default function MissingFieldsModal({
         }
       })
 
-      // 1. Direct persistence to profiles table in Supabase
       if (Object.keys(profileUpdates).length > 0) {
         const { error: profErr } = await supabase
           .from('profiles')
           .update({
             ...profileUpdates,
-            updated_at: new Date().toISOString()
+            updated_at: new Date().toISOString(),
           })
-          .eq('id', user.id)
+          .eq('id', userId)
 
         if (profErr) {
           console.warn('Direct profile update warning:', profErr)
         }
       }
 
-      // Also sync via backend API if available
       try {
-        await fetch(`${backendUrl}/api/profile/${user.id}`, {
+        await fetch(`${backendUrl}/api/profile/${userId}`, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(profileUpdates)
+          body: JSON.stringify(profileUpdates),
         })
       } catch (err) {
         console.warn('Backend profile PUT notice:', err)
       }
 
-      // 2. If tied to an active application, resume/update it directly via backend
       let resumed = false
       if (applicationId) {
         const res = await saveMissingFieldsAndResume(applicationId, {
           ...profileUpdates,
-          ...(selectedResumeId ? { primary_resume_id: selectedResumeId } : {})
+          ...(selectedResumeId ? { primary_resume_id: selectedResumeId } : {}),
         })
         if (res.success) {
           resumed = true
         }
       }
 
-      // 3. Refresh user profile in AuthContext so subsequent steps have live data
       if (refreshProfile) {
         await refreshProfile()
       }
@@ -315,7 +308,7 @@ export default function MissingFieldsModal({
         onSaved({
           formData: profileUpdates,
           applicationId,
-          resumed
+          resumed,
         })
       }
 
@@ -328,32 +321,34 @@ export default function MissingFieldsModal({
     }
   }
 
-  const hasResumeRequirement = resolvedFieldItems.some((i) => i.key === 'resume')
-
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="missing-fields-title"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4"
+    >
       {/* Backdrop */}
       <div
-        className="fixed inset-0 bg-slate-950/80 backdrop-blur-md transition-opacity animate-in fade-in"
+        className="fixed inset-0 bg-[#0F0D1A]/75 backdrop-blur-md transition-opacity animate-in fade-in"
         onClick={onClose}
       />
 
-      {/* Modal Dialog with Specific Height and Scroll */}
-      <div className="relative w-full max-w-lg bg-slate-900 border border-slate-800 rounded-3xl shadow-2xl flex flex-col h-[580px] max-h-[88vh] overflow-hidden z-10 animate-in zoom-in-95 duration-200">
-        {/* Ambient Top Glow */}
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-4/5 h-24 bg-gradient-to-r from-amber-500/10 via-indigo-500/15 to-purple-500/10 rounded-full blur-3xl pointer-events-none" />
+      {/* Modal Dialog */}
+      <div className="relative w-full max-w-lg bg-white dark:bg-[#181528] border border-[#E9E5F5] dark:border-violet-400/20 rounded-3xl shadow-2xl flex flex-col h-[580px] max-h-[88vh] overflow-hidden z-10 animate-in zoom-in-95 duration-200">
+        <div className="h-1 w-full bg-gradient-to-r from-[#7C3AED] via-[#A855F7] to-[#EC4899] shrink-0" />
 
-        {/* Header - Fixed */}
-        <div className="p-6 pb-4 border-b border-slate-800/80 flex items-start justify-between shrink-0">
+        {/* Header */}
+        <div className="p-6 pb-4 border-b border-[#E9E5F5] dark:border-violet-400/15 flex items-start justify-between shrink-0">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400 shrink-0">
+            <div className="w-10 h-10 rounded-2xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-[#F59E0B] shrink-0">
               <AlertCircle className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-lg font-bold text-white tracking-tight">
+              <h3 id="missing-fields-title" className="text-lg font-bold text-[#1F2937] dark:text-white tracking-tight">
                 Complete Missing Information
               </h3>
-              <p className="text-xs text-slate-400 mt-0.5">
+              <p className="text-xs text-[#6B7280] dark:text-[#A19EB8] mt-0.5">
                 {job
                   ? `Required by ${job.company || 'employer'} for ${job.title || 'this position'}`
                   : 'Fill the required fields below to proceed with your application.'}
@@ -362,8 +357,9 @@ export default function MissingFieldsModal({
           </div>
 
           <button
+            type="button"
             onClick={onClose}
-            className="p-1.5 rounded-xl text-slate-400 hover:text-slate-100 hover:bg-slate-800/80 transition-colors cursor-pointer"
+            className="p-1.5 rounded-xl text-[#6B7280] dark:text-[#A19EB8] hover:text-[#1F2937] dark:hover:text-white hover:bg-[#F3E8FF]/60 dark:hover:bg-[#241F3D] transition-colors cursor-pointer"
             aria-label="Close"
           >
             <X className="w-5 h-5" />
@@ -372,40 +368,43 @@ export default function MissingFieldsModal({
 
         {/* Information Banner */}
         <div className="px-6 pt-3 pb-1 shrink-0">
-          <div className="p-3 rounded-xl bg-indigo-950/40 border border-indigo-500/20 flex items-center gap-2.5 text-xs text-indigo-300">
-            <ShieldCheck className="w-4 h-4 text-indigo-400 shrink-0" />
+          <div className="p-3 rounded-xl bg-[#F3E8FF]/70 dark:bg-[#241F3D] border border-[#7C3AED]/20 flex items-center gap-2.5 text-xs text-[#6D28D9] dark:text-[#C4B5FD]">
+            <ShieldCheck className="w-4 h-4 text-[#7C3AED] dark:text-[#A78BFA] shrink-0" />
             <span>
               Values will be <strong>saved directly to your database profile</strong> and reused for all future applications.
             </span>
           </div>
         </div>
 
-        {/* Scrollable Form Body with Specific Height */}
+        {/* Scrollable Form Body */}
         <form
           id="missing-fields-form"
           onSubmit={handleSave}
-          className="flex-1 overflow-y-auto px-6 py-4 space-y-4.5 custom-scrollbar"
+          className="flex-1 overflow-y-auto px-6 py-4 space-y-4"
         >
           {resolvedFieldItems.map(({ key, rawName, config }) => {
             if (key === 'resume') {
               return (
-                <div key={key} className="space-y-2 p-4 rounded-2xl bg-slate-950/60 border border-slate-800">
+                <div key={key} className="space-y-2 p-4 rounded-2xl bg-[#F8F7FF] dark:bg-[#131122] border border-[#E9E5F5] dark:border-violet-400/18">
                   <div className="flex items-center justify-between">
-                    <label className="text-xs font-semibold text-slate-200 flex items-center gap-2">
-                      <FileText className="w-4 h-4 text-indigo-400" />
+                    <label className="text-xs font-semibold text-[#1F2937] dark:text-white flex items-center gap-2">
+                      <FileText className="w-4 h-4 text-[#7C3AED] dark:text-[#A78BFA]" />
                       <span>{rawName || 'Primary Resume / CV'}</span>
-                      <span className="text-rose-400 text-xs">*</span>
+                      <span className="text-rose-500 text-xs">*</span>
                     </label>
-                    <span className="text-[11px] text-slate-500">PDF or DOCX</span>
+                    <span className="text-[11px] text-[#6B7280] dark:text-[#A19EB8]">PDF or DOCX</span>
                   </div>
 
                   {existingResumes.length > 0 && (
                     <div className="space-y-1.5">
-                      <label className="text-[11px] text-slate-400">Select from uploaded resumes:</label>
+                      <label htmlFor="missing-resume-select" className="text-[11px] text-[#6B7280] dark:text-[#A19EB8]">
+                        Select from uploaded resumes:
+                      </label>
                       <select
+                        id="missing-resume-select"
                         value={selectedResumeId}
                         onChange={(e) => setSelectedResumeId(e.target.value)}
-                        className="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-slate-200 text-xs focus:outline-none focus:border-indigo-500"
+                        className="w-full px-3 py-2 bg-white dark:bg-[#181528] border border-[#E9E5F5] dark:border-violet-400/20 rounded-xl text-[#1F2937] dark:text-[#F8F7FF] text-xs focus:outline-none focus:border-[#7C3AED]"
                       >
                         {existingResumes.map((r) => (
                           <option key={r.id} value={r.id}>
@@ -419,16 +418,16 @@ export default function MissingFieldsModal({
                   <div className="pt-1">
                     <label
                       htmlFor="missing-resume-upload"
-                      className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-dashed border-slate-700 hover:border-indigo-500/60 bg-slate-900/50 hover:bg-slate-900 text-xs text-slate-300 cursor-pointer transition-colors"
+                      className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-dashed border-[#E9E5F5] dark:border-violet-400/25 hover:border-[#7C3AED]/60 bg-white dark:bg-[#181528] text-xs text-[#1F2937] dark:text-[#F8F7FF] cursor-pointer transition-colors"
                     >
                       {isUploadingResume ? (
                         <>
-                          <Loader2 className="w-4 h-4 animate-spin text-indigo-400" />
-                          <span>Uploading & setting primary...</span>
+                          <Loader2 className="w-4 h-4 animate-spin text-[#7C3AED] dark:text-[#A78BFA]" />
+                          <span>Uploading &amp; setting primary...</span>
                         </>
                       ) : (
                         <>
-                          <Upload className="w-4 h-4 text-indigo-400" />
+                          <Upload className="w-4 h-4 text-[#7C3AED] dark:text-[#A78BFA]" />
                           <span>Or upload a new resume file</span>
                         </>
                       )}
@@ -456,13 +455,13 @@ export default function MissingFieldsModal({
                 <div className="flex items-center justify-between">
                   <label
                     htmlFor={`field-${key}`}
-                    className="text-xs font-semibold text-slate-200 flex items-center gap-1.5"
+                    className="text-xs font-semibold text-[#1F2937] dark:text-[#F8F7FF] flex items-center gap-1.5"
                   >
-                    <IconComponent className="w-3.5 h-3.5 text-indigo-400" />
+                    <IconComponent className="w-3.5 h-3.5 text-[#7C3AED] dark:text-[#A78BFA]" />
                     <span>{config.label}</span>
-                    <span className="text-rose-400 text-xs">*</span>
+                    <span className="text-rose-500 text-xs">*</span>
                   </label>
-                  <span className="text-[10px] text-slate-500">Required</span>
+                  <span className="text-[10px] text-[#6B7280] dark:text-[#A19EB8]">Required</span>
                 </div>
 
                 <div className="relative">
@@ -473,15 +472,15 @@ export default function MissingFieldsModal({
                     onChange={(e) => handleInputChange(key, e.target.value)}
                     placeholder={config.placeholder}
                     required
-                    className="w-full px-4 py-2.5 bg-slate-950/80 border border-slate-700/80 rounded-xl text-slate-100 placeholder-slate-500 text-xs sm:text-sm focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-colors shadow-inner"
+                    className="w-full px-4 py-2.5 bg-[#F8F7FF] dark:bg-[#131122] border border-[#E9E5F5] dark:border-violet-400/20 rounded-xl text-[#1F2937] dark:text-[#F8F7FF] placeholder-[#9CA3AF] dark:placeholder-[#6B6785] text-xs sm:text-sm focus:outline-none focus:border-[#7C3AED] focus:ring-2 focus:ring-[#7C3AED]/25 transition-colors"
                   />
                   {currentValue && (
-                    <CheckCircle2 className="w-4 h-4 text-emerald-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <CheckCircle2 className="w-4 h-4 text-emerald-500 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                   )}
                 </div>
 
                 {config.helper && (
-                  <p className="text-[11px] text-slate-400 leading-normal pl-1">
+                  <p className="text-[11px] text-[#6B7280] dark:text-[#A19EB8] leading-normal pl-1">
                     {config.helper}
                   </p>
                 )}
@@ -490,12 +489,12 @@ export default function MissingFieldsModal({
           })}
         </form>
 
-        {/* Footer - Fixed */}
-        <div className="p-4 sm:p-5 border-t border-slate-800/80 bg-slate-950/60 flex items-center justify-between gap-3 shrink-0">
+        {/* Footer */}
+        <div className="p-4 sm:p-5 border-t border-[#E9E5F5] dark:border-violet-400/15 bg-[#F8F7FF] dark:bg-[#131122] flex items-center justify-between gap-3 shrink-0">
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 rounded-xl text-slate-400 hover:text-slate-200 hover:bg-slate-800/50 text-xs font-medium transition-colors cursor-pointer"
+            className="px-4 py-2 rounded-xl text-[#6B7280] dark:text-[#A19EB8] hover:text-[#1F2937] dark:hover:text-white hover:bg-[#F3E8FF]/60 dark:hover:bg-[#241F3D] text-xs font-semibold transition-colors cursor-pointer"
           >
             Cancel
           </button>
@@ -504,7 +503,7 @@ export default function MissingFieldsModal({
             type="submit"
             form="missing-fields-form"
             disabled={isSaving || isUploadingResume}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 via-indigo-500 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white font-semibold text-xs sm:text-sm shadow-lg shadow-indigo-950/50 transition-all cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#7C3AED] to-[#A855F7] hover:from-[#6D28D9] hover:to-[#9333EA] text-white font-semibold text-xs sm:text-sm shadow-md shadow-violet-600/25 transition-all cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
           >
             {isSaving ? (
               <>

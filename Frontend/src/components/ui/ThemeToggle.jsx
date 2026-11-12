@@ -1,4 +1,3 @@
-import React from 'react'
 import { Sun, Moon } from 'lucide-react'
 import { useTheme } from '../../context/ThemeContext'
 
@@ -12,16 +11,16 @@ export default function ThemeToggle({ className = '', showLabel = false }) {
       onClick={toggleTheme}
       aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
       title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-      className={`inline-flex items-center justify-center gap-2 p-2 rounded-xl border transition-all duration-200 cursor-pointer ${
+      className={`inline-flex items-center justify-center gap-2 p-2 rounded-xl border transition-all duration-200 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7C3AED] ${
         isDark
-          ? 'bg-[#13315C]/80 hover:bg-[#1E3A5F] border-[#8DA9C4]/30 text-[#F7F9FC] hover:text-white'
-          : 'bg-[#EEF2F7] hover:bg-[#E0EBF7] border-[#8DA9C4]/40 text-[#0B2545] hover:text-[#1D4ED8]'
+          ? 'bg-[#1E1A33] hover:bg-[#241F3D] border-violet-400/20 text-[#F8F7FF] hover:text-white'
+          : 'bg-[#F3E8FF]/70 hover:bg-[#F3E8FF] border-[#E9E5F5] text-[#6D28D9] hover:text-[#7C3AED]'
       } ${className}`}
     >
       {isDark ? (
         <Sun className="w-4 h-4 text-amber-300 transition-transform duration-200 hover:rotate-45" />
       ) : (
-        <Moon className="w-4 h-4 text-[#0B2545] transition-transform duration-200 hover:-rotate-12" />
+        <Moon className="w-4 h-4 text-[#7C3AED] transition-transform duration-200 hover:-rotate-12" />
       )}
       {showLabel && (
         <span className="text-xs font-medium">

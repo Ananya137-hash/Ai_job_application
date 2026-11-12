@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react'
+import { useState, useEffect, useRef, useCallback } from 'react'
+import { Link } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import { supabase } from '../../supabaseClient'
 import { toast } from 'sonner'
@@ -11,19 +12,18 @@ import {
   CheckCircle2,
   AlertCircle,
   Loader2,
-  ExternalLink,
   Plus,
   ShieldCheck,
   Sparkles,
-  Clock,
   Layers,
-  FileCode,
-  HardDrive,
   X,
+  ArrowRight,
 } from 'lucide-react'
+import { calculateProfileCompleteness } from '../../lib/profileCompleteness'
 
 export default function ResumePage() {
-  const { user, refreshProfile } = useAuth()
+  const { user, profile, refreshProfile } = useAuth()
+  const userId = user?.id
   const [resumes, setResumes] = useState([])
   const [loading, setLoading] = useState(true)
   const [actionLoadingId, setActionLoadingId] = useState(null)
@@ -42,17 +42,14 @@ export default function ResumePage() {
   const [deleteTarget, setDeleteTarget] = useState(null)
   const [isDeleting, setIsDeleting] = useState(false)
 
-  // Fetch list of resumes with direct Supabase resilience
   const fetchResumes = useCallback(async () => {
-    if (!user?.id) return
-    setLoading(true)
+    if (!userId) return
     try {
       let fetchedResumes = null
 
-      // 1. Try Backend API first
       try {
         const backendUrl = import.meta.env.VITE_BACKEND_URL || 'http://localhost:8000'
-        const response = await fetch(`${backendUrl}/api/resume/list/${user.id}`)
+        const response = await fetch(`${backendUrl}/api/resume/list/${userId}`)
         if (response.ok) {
           const result = await response.json()
           if (result.data && Array.isArray(result.data)) {
@@ -63,18 +60,16 @@ export default function ResumePage() {
         console.warn('Backend resume fetch failed, falling back to direct Supabase query:', backendErr)
       }
 
-      // 2. Fallback to direct Supabase query
       if (!fetchedResumes) {
         const { data: dbResumes, error: dbError } = await supabase
           .from('resumes')
           .select('*')
-          .eq('user_id', user.id)
+          .eq('user_id', userId)
           .order('created_at', { ascending: false })
 
         if (dbError) throw dbError
 
         if (dbResumes) {
-          // Generate signed URLs for preview / download
           fetchedResumes = await Promise.all(
             dbResumes.map(async (r) => {
               const path = r.storage_path || r.file_path
@@ -102,15 +97,32 @@ export default function ResumePage() {
     } finally {
       setLoading(false)
     }
-  }, [user?.id])
+  }, [userId])
 
   useEffect(() => {
-    fetchResumes()
+    let active = true
+    Promise.resolve().then(() => {
+      if (active) fetchResumes()
+    })
+    return () => {
+      active = false
+    }
   }, [fetchResumes])
 
-  // Set resume as primary
+  // Close modals on Escape
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        if (deleteTarget && !isDeleting) setDeleteTarget(null)
+        else if (isUploadModalOpen && !isUploading) setIsUploadModalOpen(false)
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [deleteTarget, isDeleting, isUploadModalOpen, isUploading])
+
   const handleSetPrimary = async (resumeId) => {
-    if (!user?.id || actionLoadingId) return
+    if (!userId || actionLoadingId) return
     setActionLoadingId(resumeId)
 
     try {
@@ -122,7 +134,7 @@ export default function ResumePage() {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            user_id: user.id,
+            user_id: userId,
             resume_id: resumeId,
           }),
         })
@@ -133,25 +145,12 @@ export default function ResumePage() {
         // Backend offline or unreachable
       }
 
-      // If backend was not reached, update Supabase directly
       if (!backendSuccess) {
-        await supabase
-          .from('resumes')
-          .update({ is_primary: false })
-          .eq('user_id', user.id)
-
-        await supabase
-          .from('resumes')
-          .update({ is_primary: true })
-          .eq('id', resumeId)
-
-        await supabase
-          .from('profiles')
-          .update({ primary_resume_id: resumeId })
-          .eq('id', user.id)
+        await supabase.from('resumes').update({ is_primary: false }).eq('user_id', userId)
+        await supabase.from('resumes').update({ is_primary: true }).eq('id', resumeId)
+        await supabase.from('profiles').update({ primary_resume_id: resumeId }).eq('id', userId)
       }
 
-      // Update state locally
       setResumes((prev) =>
         prev.map((r) => ({
           ...r,
@@ -169,9 +168,8 @@ export default function ResumePage() {
     }
   }
 
-  // Delete resume
   const handleDeleteResume = async () => {
-    if (!deleteTarget || !user?.id) return
+    if (!deleteTarget || !userId) return
     setIsDeleting(true)
 
     try {
@@ -180,7 +178,7 @@ export default function ResumePage() {
 
       try {
         const response = await fetch(
-          `${backendUrl}/api/resume/${deleteTarget.id}?user_id=${user.id}`,
+          `${backendUrl}/api/resume/${deleteTarget.id}?user_id=${userId}`,
           { method: 'DELETE' }
         )
         if (response.ok) {
@@ -191,7 +189,6 @@ export default function ResumePage() {
       }
 
       if (!backendSuccess) {
-        // Direct Supabase deletion
         const storagePath = deleteTarget.storage_path || deleteTarget.file_path
         if (storagePath) {
           try {
@@ -207,16 +204,16 @@ export default function ResumePage() {
           const { data: remaining } = await supabase
             .from('resumes')
             .select('id')
-            .eq('user_id', user.id)
+            .eq('user_id', userId)
             .order('created_at', { ascending: false })
             .limit(1)
 
           if (remaining && remaining.length > 0) {
             const newPrimaryId = remaining[0].id
             await supabase.from('resumes').update({ is_primary: true }).eq('id', newPrimaryId)
-            await supabase.from('profiles').update({ primary_resume_id: newPrimaryId }).eq('id', user.id)
+            await supabase.from('profiles').update({ primary_resume_id: newPrimaryId }).eq('id', userId)
           } else {
-            await supabase.from('profiles').update({ primary_resume_id: null }).eq('id', user.id)
+            await supabase.from('profiles').update({ primary_resume_id: null }).eq('id', userId)
           }
         }
       }
@@ -233,7 +230,6 @@ export default function ResumePage() {
     }
   }
 
-  // File Upload Handlers
   const validateFile = (selected) => {
     if (!selected) return false
     const name = selected.name.toLowerCase()
@@ -250,14 +246,14 @@ export default function ResumePage() {
   }
 
   const handleUploadSubmit = async () => {
-    if (!uploadFile || !user?.id) return
+    if (!uploadFile || !userId) return
     setUploadError('')
     setIsUploading(true)
     setUploadStep(1)
 
     const formData = new FormData()
     formData.append('file', uploadFile)
-    formData.append('user_id', user.id)
+    formData.append('user_id', userId)
     formData.append('is_primary', isPrimaryChecked ? 'true' : 'false')
 
     try {
@@ -298,7 +294,6 @@ export default function ResumePage() {
     }
   }
 
-  // Format File Size
   const formatFileSize = (bytes) => {
     if (!bytes || bytes === 0) return '0 KB'
     const k = 1024
@@ -308,7 +303,6 @@ export default function ResumePage() {
     return (bytes / (k * k)).toFixed(2) + ' MB'
   }
 
-  // Format Date
   const formatDate = (dateString) => {
     if (!dateString) return ''
     try {
@@ -323,18 +317,27 @@ export default function ResumePage() {
     }
   }
 
-  const primaryResume = resumes.find((r) => r.is_primary)
+  const primaryResume = resumes.find((r) => r.is_primary) || resumes[0] || null
+  const completeness = calculateProfileCompleteness(profile)
+  const readinessScore = completeness.score
+  const extractedSkillsCount = primaryResume?.parsed_data?.skills?.length || profile?.skills?.length || 0
+  const suggestions = completeness.incomplete
+
+  // Semicircle gauge arc math (180deg arc)
+  const arcRadius = 46
+  const halfCircumference = Math.PI * arcRadius
+  const arcOffset = halfCircumference - (readinessScore / 100) * halfCircumference
 
   return (
-    <div className="space-y-8 animate-in fade-in duration-300 pb-16">
+    <div className="space-y-7 animate-in fade-in duration-300 pb-16">
       {/* Top Banner Card */}
-      <div className="relative overflow-hidden rounded-2xl bg-white dark:bg-[#13315C] border border-[#8DA9C4]/30 dark:border-[#8DA9C4]/20 p-6 sm:p-8 shadow-sm dark:shadow-xl transition-colors duration-200">
+      <div className="relative overflow-hidden rounded-2xl bg-white dark:bg-[#181528] border border-[#E9E5F5] dark:border-violet-400/18 p-6 sm:p-7 violet-card-shadow transition-colors duration-200">
         <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
           <div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-[#0B2545] dark:text-white tracking-tight">
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-[#1F2937] dark:text-white tracking-tight">
               Resume Vault
             </h1>
-            <p className="text-xs sm:text-sm text-[#50657B] dark:text-[#8DA9C4] mt-1 max-w-xl leading-relaxed">
+            <p className="text-xs sm:text-sm text-[#6B7280] dark:text-[#A19EB8] mt-1 max-w-xl leading-relaxed">
               Manage and store your tailored resumes in secure storage. Designate a primary resume for ATS skill matching and track versions for different roles.
             </p>
           </div>
@@ -347,7 +350,7 @@ export default function ResumePage() {
               setUploadError('')
               setIsUploadModalOpen(true)
             }}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#1D4ED8] hover:bg-[#1E40AF] text-white text-sm font-semibold shadow-md shadow-[#1D4ED8]/25 transition cursor-pointer shrink-0 self-start sm:self-auto"
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#7C3AED] to-[#A855F7] hover:from-[#6D28D9] hover:to-[#9333EA] text-white text-sm font-semibold shadow-md shadow-violet-600/25 transition cursor-pointer shrink-0 self-start sm:self-auto"
           >
             <Plus className="w-4 h-4" />
             <span>Upload New Resume</span>
@@ -355,112 +358,205 @@ export default function ResumePage() {
         </div>
 
         {/* Quick Stats Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-8 pt-6 border-t border-slate-800">
-          <div className="flex items-center gap-3.5 p-3.5 rounded-2xl bg-slate-950/60 border border-slate-800">
-            <div className="w-10 h-10 rounded-xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-400">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-7 pt-6 border-t border-[#E9E5F5] dark:border-violet-400/15">
+          <div className="flex items-center gap-3.5 p-3.5 rounded-2xl bg-[#F8F7FF] dark:bg-[#131122] border border-[#E9E5F5] dark:border-violet-400/15">
+            <div className="w-10 h-10 rounded-xl bg-[#F3E8FF] dark:bg-[#241F3D] border border-[#E9E5F5] dark:border-violet-400/20 flex items-center justify-center text-[#7C3AED] dark:text-[#C4B5FD]">
               <Layers className="w-5 h-5" />
             </div>
             <div>
-              <div className="text-xs text-slate-400 font-medium">Uploaded Resumes</div>
-              <div className="text-lg font-bold text-white">{resumes.length} Document{resumes.length === 1 ? '' : 's'}</div>
+              <div className="text-xs text-[#6B7280] dark:text-[#A19EB8] font-medium">Uploaded Resumes</div>
+              <div className="text-lg font-bold text-[#1F2937] dark:text-white">
+                {resumes.length} Document{resumes.length === 1 ? '' : 's'}
+              </div>
             </div>
           </div>
 
-          <div className="flex items-center gap-3.5 p-3.5 rounded-2xl bg-slate-950/60 border border-slate-800">
-            <div className="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400">
-              <Star className="w-5 h-5 fill-emerald-400/20" />
+          <div className="flex items-center gap-3.5 p-3.5 rounded-2xl bg-[#F8F7FF] dark:bg-[#131122] border border-[#E9E5F5] dark:border-violet-400/15">
+            <div className="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-600 dark:text-emerald-400">
+              <Star className="w-5 h-5" />
             </div>
-            <div>
-              <div className="text-xs text-slate-400 font-medium">Auto-Apply Document</div>
-              <div className="text-sm font-bold text-emerald-300 truncate max-w-[180px]">
+            <div className="min-w-0">
+              <div className="text-xs text-[#6B7280] dark:text-[#A19EB8] font-medium">Auto-Apply Document</div>
+              <div className="text-sm font-bold text-emerald-700 dark:text-emerald-300 truncate max-w-[180px]">
                 {primaryResume ? primaryResume.file_name : 'None Selected'}
               </div>
             </div>
           </div>
 
-          <div className="flex items-center gap-3.5 p-3.5 rounded-2xl bg-slate-950/60 border border-slate-800">
-            <div className="w-10 h-10 rounded-xl bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center text-cyan-400">
+          <div className="flex items-center gap-3.5 p-3.5 rounded-2xl bg-[#F8F7FF] dark:bg-[#131122] border border-[#E9E5F5] dark:border-violet-400/15">
+            <div className="w-10 h-10 rounded-xl bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center text-cyan-600 dark:text-cyan-400">
               <ShieldCheck className="w-5 h-5" />
             </div>
             <div>
-              <div className="text-xs text-slate-400 font-medium">Storage & Security</div>
-              <div className="text-sm font-bold text-white">Supabase Encrypted</div>
+              <div className="text-xs text-[#6B7280] dark:text-[#A19EB8] font-medium">Storage &amp; Security</div>
+              <div className="text-sm font-bold text-[#1F2937] dark:text-white">Supabase Encrypted</div>
             </div>
+          </div>
+        </div>
+      </div>
+
+      {/* ATS / Profile Readiness & Suggestions Card (Matching Infographic Center Card) */}
+      <div className="rounded-2xl bg-white dark:bg-[#181528] border border-[#E9E5F5] dark:border-violet-400/18 p-6 violet-card-shadow">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5 pb-4 border-b border-[#E9E5F5] dark:border-violet-400/15">
+          <div className="flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 text-emerald-500" />
+            <h2 className="text-sm font-bold text-[#1F2937] dark:text-white">
+              ATS Analysis &amp; Profile Readiness
+            </h2>
+          </div>
+          <div className="flex items-center gap-3 text-xs">
+            <span className="px-2.5 py-0.5 rounded-full bg-[#F3E8FF] dark:bg-[#241F3D] text-[#7C3AED] dark:text-[#C4B5FD] font-semibold">
+              {extractedSkillsCount} skills indexed
+            </span>
+            <Link
+              to="/dashboard/profile"
+              className="text-[#7C3AED] dark:text-[#A78BFA] font-semibold hover:underline inline-flex items-center gap-1"
+            >
+              <span>Improve Profile</span>
+              <ArrowRight className="w-3 h-3" />
+            </Link>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+          {/* Left: Semicircle Gauge */}
+          <div className="md:col-span-4 flex flex-col items-center justify-center p-4 rounded-2xl bg-[#F8F7FF] dark:bg-[#131122] border border-[#E9E5F5] dark:border-violet-400/15">
+            <div className="relative w-36 h-20 flex items-end justify-center">
+              <svg className="w-36 h-20 overflow-visible" viewBox="0 0 120 65" aria-hidden="true">
+                <path
+                  d="M 14 58 A 46 46 0 0 1 106 58"
+                  fill="none"
+                  strokeWidth="10"
+                  strokeLinecap="round"
+                  className="stroke-[#E9E5F5] dark:stroke-[#241F3D]"
+                />
+                <path
+                  d="M 14 58 A 46 46 0 0 1 106 58"
+                  fill="none"
+                  strokeWidth="10"
+                  strokeLinecap="round"
+                  strokeDasharray={halfCircumference}
+                  strokeDashoffset={arcOffset}
+                  className="stroke-emerald-500 transition-all duration-700"
+                />
+              </svg>
+              <div className="absolute bottom-0 text-center">
+                <span className="text-2xl font-extrabold text-[#1F2937] dark:text-white leading-none">
+                  {readinessScore}%
+                </span>
+              </div>
+            </div>
+            <p className="text-xs font-semibold text-[#6B7280] dark:text-[#A19EB8] mt-2">
+              Profile Readiness ({completeness.statusTitle})
+            </p>
+          </div>
+
+          {/* Right: Actionable Suggestions */}
+          <div className="md:col-span-8 space-y-2.5">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-[#6B7280] dark:text-[#A19EB8]">
+              Suggestions ({suggestions.length})
+            </h3>
+
+            {suggestions.length === 0 ? (
+              <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center gap-2.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+                <CheckCircle2 className="w-4 h-4 shrink-0" />
+                <span>Your resume and candidate profile meet all readiness criteria for auto-apply.</span>
+              </div>
+            ) : (
+              <div className="space-y-2">
+                {suggestions.slice(0, 3).map((step) => (
+                  <Link
+                    key={step.id}
+                    to="/dashboard/profile"
+                    className="flex items-center justify-between gap-3 p-2.5 rounded-xl bg-[#F8F7FF] dark:bg-[#131122] hover:bg-[#F3E8FF]/60 dark:hover:bg-[#241F3D] border border-[#E9E5F5] dark:border-violet-400/15 transition-colors text-xs"
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <Star className="w-3.5 h-3.5 text-[#F59E0B] shrink-0 fill-[#F59E0B]" />
+                      <span className="font-semibold text-[#1F2937] dark:text-white truncate">
+                        {step.label}
+                      </span>
+                      <span className="hidden sm:inline text-[#6B7280] dark:text-[#A19EB8] truncate">
+                        — {step.detail}
+                      </span>
+                    </div>
+                    <ArrowRight className="w-3.5 h-3.5 text-[#7C3AED] dark:text-[#A78BFA] shrink-0" />
+                  </Link>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       </div>
 
       {/* Main Resume List Area */}
       <div className="space-y-4">
-        <div className="flex items-center justify-between">
-          <h2 className="text-lg font-bold text-white flex items-center gap-2">
-            <FileText className="w-5 h-5 text-indigo-400" />
-            Your Documents ({resumes.length})
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <h2 className="text-lg font-bold text-[#1F2937] dark:text-white flex items-center gap-2">
+            <FileText className="w-5 h-5 text-[#7C3AED] dark:text-[#A78BFA]" />
+            <span>Your Documents ({resumes.length})</span>
           </h2>
-          <span className="text-xs text-slate-400">
-            Click <span className="text-emerald-400 font-medium">"Set as Primary"</span> to select which resume AppliBot submits for auto-applications.
+          <span className="text-xs text-[#6B7280] dark:text-[#A19EB8]">
+            Click <span className="text-[#7C3AED] dark:text-[#A78BFA] font-semibold">&ldquo;Set as Primary&rdquo;</span> to select which resume AppliBot submits for auto-applications.
           </span>
         </div>
 
         {loading ? (
           <div className="flex flex-col items-center justify-center py-20 space-y-3">
-            <Loader2 className="w-8 h-8 animate-spin text-indigo-400" />
-            <p className="text-xs text-slate-400">Fetching your uploaded resumes...</p>
+            <Loader2 className="w-8 h-8 animate-spin text-[#7C3AED] dark:text-[#A78BFA]" />
+            <p className="text-xs text-[#6B7280] dark:text-[#A19EB8]">Fetching your uploaded resumes...</p>
           </div>
         ) : resumes.length === 0 ? (
-          /* Empty State */
-          <div className="text-center py-16 px-4 rounded-3xl bg-slate-900/60 border-2 border-dashed border-slate-800 space-y-4">
-            <div className="w-16 h-16 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-400 mx-auto">
-              <FileText className="w-8 h-8 opacity-60" />
+          <div className="text-center py-16 px-4 rounded-3xl bg-white dark:bg-[#181528] border-2 border-dashed border-[#E9E5F5] dark:border-violet-400/20 space-y-4 violet-card-shadow">
+            <div className="w-16 h-16 rounded-2xl bg-[#F3E8FF] dark:bg-[#241F3D] border border-[#E9E5F5] dark:border-violet-400/20 flex items-center justify-center text-[#7C3AED] dark:text-[#C4B5FD] mx-auto">
+              <FileText className="w-8 h-8" />
             </div>
             <div>
-              <h3 className="text-base font-semibold text-white">No resumes uploaded yet</h3>
-              <p className="text-xs text-slate-400 mt-1 max-w-sm mx-auto">
+              <h3 className="text-base font-bold text-[#1F2937] dark:text-white">No resumes uploaded yet</h3>
+              <p className="text-xs text-[#6B7280] dark:text-[#A19EB8] mt-1 max-w-sm mx-auto">
                 Upload your resume in PDF or DOCX format to parse candidate skills and activate automated job applications.
               </p>
             </div>
             <button
               type="button"
               onClick={() => setIsUploadModalOpen(true)}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow transition cursor-pointer"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#7C3AED] to-[#A855F7] hover:from-[#6D28D9] hover:to-[#9333EA] text-white text-xs font-semibold shadow-md shadow-violet-600/25 transition cursor-pointer"
             >
               <Upload className="w-4 h-4" />
               <span>Upload First Resume</span>
             </button>
           </div>
         ) : (
-          /* List of Resumes */
           <div className="grid grid-cols-1 gap-4">
             {resumes.map((resume) => {
               const isPrimary = resume.is_primary
-              const isPDF = resume.file_type === 'PDF' || (resume.file_name && resume.file_name.toLowerCase().endsWith('.pdf'))
+              const isPDF =
+                resume.file_type === 'PDF' ||
+                (resume.file_name && resume.file_name.toLowerCase().endsWith('.pdf'))
 
               return (
                 <div
                   key={resume.id}
-                  className={`p-5 sm:p-6 rounded-2xl border transition-all duration-200 relative overflow-hidden ${
+                  className={`p-5 sm:p-6 rounded-2xl border transition-all duration-200 relative overflow-hidden violet-card-shadow ${
                     isPrimary
-                      ? 'bg-slate-900/90 border-emerald-500/40 shadow-lg shadow-emerald-500/5'
-                      : 'bg-slate-900/60 border-slate-800/90 hover:border-slate-700/80'
+                      ? 'bg-white dark:bg-[#181528] border-emerald-500/45 ring-1 ring-emerald-500/15'
+                      : 'bg-white dark:bg-[#181528] border-[#E9E5F5] dark:border-violet-400/18 hover:border-[#7C3AED]/40'
                   }`}
                 >
                   {isPrimary && (
                     <div className="absolute top-0 right-0 w-24 h-24 overflow-hidden pointer-events-none">
-                      <div className="absolute transform rotate-45 bg-emerald-500 text-slate-950 font-bold text-[9px] py-0.5 right-[-35px] top-[18px] w-[120px] text-center shadow-sm">
+                      <div className="absolute transform rotate-45 bg-emerald-500 text-white font-bold text-[9px] py-0.5 right-[-35px] top-[18px] w-[120px] text-center shadow-sm">
                         PRIMARY
                       </div>
                     </div>
                   )}
 
                   <div className="flex flex-col md:flex-row md:items-center justify-between gap-5">
-                    {/* Resume Info */}
                     <div className="flex items-start sm:items-center gap-4">
-                      {/* Document Type Badge */}
                       <div
-                        className={`w-12 h-12 rounded-xl flex items-center justify-center shrink-0 shadow-sm border ${
+                        className={`w-12 h-12 rounded-xl flex items-center justify-center shrink-0 border ${
                           isPDF
-                            ? 'bg-rose-500/10 border-rose-500/20 text-rose-400'
-                            : 'bg-blue-500/10 border-blue-500/20 text-blue-400'
+                            ? 'bg-rose-500/10 border-rose-500/20 text-rose-600 dark:text-rose-400'
+                            : 'bg-[#F3E8FF] dark:bg-[#241F3D] border-[#E9E5F5] dark:border-violet-400/20 text-[#7C3AED] dark:text-[#C4B5FD]'
                         }`}
                       >
                         <FileText className="w-6 h-6" />
@@ -468,23 +564,23 @@ export default function ResumePage() {
 
                       <div className="space-y-1">
                         <div className="flex flex-wrap items-center gap-2.5">
-                          <h3 className="text-sm sm:text-base font-bold text-white hover:text-indigo-300 transition">
+                          <h3 className="text-sm sm:text-base font-bold text-[#1F2937] dark:text-white">
                             {resume.file_name}
                           </h3>
 
                           {isPrimary ? (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 border border-emerald-500/30 text-emerald-300">
-                              <CheckCircle2 className="w-3 h-3 text-emerald-400" />
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/12 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300">
+                              <CheckCircle2 className="w-3 h-3" />
                               Primary for Auto-Apply
                             </span>
                           ) : (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-slate-800 border border-slate-700 text-slate-400">
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-medium bg-[#F8F7FF] dark:bg-[#131122] border border-[#E9E5F5] dark:border-violet-400/20 text-[#6B7280] dark:text-[#A19EB8]">
                               Alternate
                             </span>
                           )}
                         </div>
 
-                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-400">
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#6B7280] dark:text-[#A19EB8]">
                           <span className="font-mono">{formatFileSize(resume.file_size)}</span>
                           <span>•</span>
                           <span>Format: {resume.file_type || 'PDF'}</span>
@@ -493,7 +589,7 @@ export default function ResumePage() {
                           {resume.parsed_data?.skills && (
                             <>
                               <span>•</span>
-                              <span className="text-indigo-300">
+                              <span className="text-[#7C3AED] dark:text-[#C4B5FD] font-semibold">
                                 {resume.parsed_data.skills.length} skills extracted
                               </span>
                             </>
@@ -503,44 +599,42 @@ export default function ResumePage() {
                     </div>
 
                     {/* Actions */}
-                    <div className="flex items-center gap-2.5 pt-3 md:pt-0 border-t md:border-t-0 border-slate-800 shrink-0">
-                      {/* Set Primary Button */}
+                    <div className="flex items-center gap-2.5 pt-3 md:pt-0 border-t md:border-t-0 border-[#E9E5F5] dark:border-violet-400/15 shrink-0">
                       {!isPrimary && (
                         <button
                           type="button"
                           id={`set-primary-${resume.id}`}
                           onClick={() => handleSetPrimary(resume.id)}
                           disabled={actionLoadingId === resume.id}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition cursor-pointer disabled:opacity-50"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#F8F7FF] hover:bg-[#F3E8FF] dark:bg-[#241F3D] dark:hover:bg-[#2D274D] border border-[#E9E5F5] dark:border-violet-400/20 text-[#1F2937] dark:text-[#F8F7FF] text-xs font-semibold transition cursor-pointer disabled:opacity-50"
                         >
                           {actionLoadingId === resume.id ? (
                             <Loader2 className="w-3.5 h-3.5 animate-spin" />
                           ) : (
-                            <Star className="w-3.5 h-3.5 text-amber-400" />
+                            <Star className="w-3.5 h-3.5 text-[#F59E0B]" />
                           )}
                           <span>Set as Primary</span>
                         </button>
                       )}
 
-                      {/* Preview / Download Signed URL */}
                       {resume.download_url && (
                         <a
                           href={resume.download_url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-600/15 border border-indigo-500/25 hover:bg-indigo-600/25 text-indigo-300 text-xs font-semibold transition cursor-pointer"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#F3E8FF] dark:bg-[#8B5CF6]/20 border border-[#7C3AED]/25 hover:bg-[#E9D5FF] dark:hover:bg-[#8B5CF6]/30 text-[#7C3AED] dark:text-[#C4B5FD] text-xs font-semibold transition cursor-pointer"
                         >
                           <Download className="w-3.5 h-3.5" />
                           <span>Preview / Download</span>
                         </a>
                       )}
 
-                      {/* Delete Button */}
                       <button
                         type="button"
                         id={`delete-resume-${resume.id}`}
                         onClick={() => setDeleteTarget(resume)}
-                        className="p-2 rounded-xl text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 transition cursor-pointer"
+                        className="p-2 rounded-xl text-[#6B7280] dark:text-[#A19EB8] hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-500/10 transition cursor-pointer"
+                        aria-label={`Delete ${resume.file_name}`}
                         title="Delete resume"
                       >
                         <Trash2 className="w-4 h-4" />
@@ -559,42 +653,43 @@ export default function ResumePage() {
         <div
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md animate-in fade-in duration-200"
+          aria-labelledby="upload-resume-title"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0F0D1A]/75 backdrop-blur-md animate-in fade-in duration-200"
         >
-          <div className="w-full max-w-lg rounded-3xl bg-slate-900 border border-slate-800 shadow-2xl overflow-hidden relative">
-            <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-indigo-500 via-violet-500 to-cyan-500" />
+          <div className="w-full max-w-lg rounded-3xl bg-white dark:bg-[#181528] border border-[#E9E5F5] dark:border-violet-400/20 shadow-2xl overflow-hidden relative">
+            <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-[#7C3AED] via-[#A855F7] to-[#EC4899]" />
 
-            {/* Modal Header */}
-            <div className="p-6 border-b border-slate-800 flex items-center justify-between">
+            <div className="p-6 border-b border-[#E9E5F5] dark:border-violet-400/15 flex items-center justify-between">
               <div>
-                <h3 className="text-lg font-bold text-white">Upload New Resume</h3>
-                <p className="text-xs text-slate-400 mt-0.5">
+                <h3 id="upload-resume-title" className="text-lg font-bold text-[#1F2937] dark:text-white">
+                  Upload New Resume
+                </h3>
+                <p className="text-xs text-[#6B7280] dark:text-[#A19EB8] mt-0.5">
                   Uploaded file is stored securely in Supabase Storage and parsed with Google Gemini AI.
                 </p>
               </div>
               {!isUploading && (
                 <button
                   type="button"
+                  aria-label="Close upload dialog"
                   onClick={() => setIsUploadModalOpen(false)}
-                  className="text-slate-400 hover:text-slate-200 p-1.5 rounded-lg hover:bg-slate-800 transition cursor-pointer"
+                  className="text-[#6B7280] dark:text-[#A19EB8] hover:text-[#1F2937] dark:hover:text-white p-1.5 rounded-lg hover:bg-[#F3E8FF]/60 dark:hover:bg-[#241F3D] transition cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
               )}
             </div>
 
-            {/* Modal Body */}
             <div className="p-6 space-y-4">
               {uploadError && (
-                <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 flex items-start gap-2.5 text-rose-300 text-xs">
-                  <AlertCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+                <div role="alert" className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/25 flex items-start gap-2.5 text-rose-600 dark:text-rose-300 text-xs">
+                  <AlertCircle className="w-4 h-4 text-rose-500 shrink-0 mt-0.5" />
                   <span>{uploadError}</span>
                 </div>
               )}
 
               {!isUploading ? (
                 <>
-                  {/* Dropzone */}
                   <div
                     onDragOver={(e) => {
                       e.preventDefault()
@@ -613,10 +708,10 @@ export default function ResumePage() {
                     onClick={() => fileInputRef.current?.click()}
                     className={`border-2 border-dashed rounded-2xl p-6 text-center cursor-pointer transition ${
                       isDragging
-                        ? 'border-indigo-400 bg-indigo-500/10'
+                        ? 'border-[#7C3AED] bg-[#F3E8FF]/60 dark:bg-[#8B5CF6]/15'
                         : uploadFile
-                        ? 'border-emerald-500/50 bg-emerald-500/5'
-                        : 'border-slate-700 hover:border-indigo-500/60 bg-slate-950/40'
+                          ? 'border-emerald-500/50 bg-emerald-500/5'
+                          : 'border-[#E9E5F5] dark:border-violet-400/25 hover:border-[#7C3AED]/60 bg-[#F8F7FF] dark:bg-[#131122]'
                     }`}
                   >
                     <input
@@ -632,54 +727,52 @@ export default function ResumePage() {
 
                     {uploadFile ? (
                       <div className="flex flex-col items-center gap-2">
-                        <div className="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
+                        <div className="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-600 dark:text-emerald-400">
                           <FileText className="w-5 h-5" />
                         </div>
                         <div>
-                          <p className="text-xs font-semibold text-slate-200 truncate max-w-xs">{uploadFile.name}</p>
-                          <p className="text-[11px] text-slate-400 mt-0.5">
+                          <p className="text-xs font-semibold text-[#1F2937] dark:text-white truncate max-w-xs">{uploadFile.name}</p>
+                          <p className="text-[11px] text-[#6B7280] dark:text-[#A19EB8] mt-0.5">
                             {formatFileSize(uploadFile.size)} • Ready for upload
                           </p>
                         </div>
-                        <span className="text-xs text-indigo-400 hover:underline">Choose another file</span>
+                        <span className="text-xs text-[#7C3AED] dark:text-[#A78BFA] font-semibold hover:underline">Choose another file</span>
                       </div>
                     ) : (
                       <div className="flex flex-col items-center gap-2.5">
-                        <div className="w-10 h-10 rounded-xl bg-indigo-600/10 border border-indigo-500/20 flex items-center justify-center text-indigo-400">
+                        <div className="w-10 h-10 rounded-xl bg-[#F3E8FF] dark:bg-[#241F3D] border border-[#E9E5F5] dark:border-violet-400/20 flex items-center justify-center text-[#7C3AED] dark:text-[#C4B5FD]">
                           <Upload className="w-5 h-5" />
                         </div>
                         <div>
-                          <p className="text-xs font-semibold text-slate-200">
-                            Drop resume here or <span className="text-indigo-400 underline">browse</span>
+                          <p className="text-xs font-semibold text-[#1F2937] dark:text-white">
+                            Drop resume here or <span className="text-[#7C3AED] dark:text-[#A78BFA] underline">browse</span>
                           </p>
-                          <p className="text-[11px] text-slate-400 mt-1">PDF or DOCX documents up to 10MB</p>
+                          <p className="text-[11px] text-[#6B7280] dark:text-[#A19EB8] mt-1">PDF or DOCX documents up to 10MB</p>
                         </div>
                       </div>
                     )}
                   </div>
 
-                  {/* Primary Toggle Option */}
-                  <label className="flex items-center gap-3 p-3 rounded-xl bg-slate-950/60 border border-slate-800 cursor-pointer">
+                  <label className="flex items-center gap-3 p-3 rounded-xl bg-[#F8F7FF] dark:bg-[#131122] border border-[#E9E5F5] dark:border-violet-400/18 cursor-pointer">
                     <input
                       type="checkbox"
                       checked={isPrimaryChecked}
                       onChange={(e) => setIsPrimaryChecked(e.target.checked)}
-                      className="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500 border-slate-700 bg-slate-900"
+                      className="w-4 h-4 rounded text-[#7C3AED] focus:ring-[#7C3AED] border-[#E9E5F5]"
                     />
                     <div>
-                      <div className="text-xs font-semibold text-slate-200">Set as Primary Resume for Auto-Apply</div>
-                      <div className="text-[11px] text-slate-400">
+                      <div className="text-xs font-semibold text-[#1F2937] dark:text-white">Set as Primary Resume for Auto-Apply</div>
+                      <div className="text-[11px] text-[#6B7280] dark:text-[#A19EB8]">
                         AppliBot will automatically submit this resume to matched job postings.
                       </div>
                     </div>
                   </label>
 
-                  {/* Action Buttons */}
                   <div className="flex items-center justify-end gap-3 pt-2">
                     <button
                       type="button"
                       onClick={() => setIsUploadModalOpen(false)}
-                      className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-400 hover:text-slate-200 transition cursor-pointer"
+                      className="px-4 py-2 rounded-xl text-xs font-semibold text-[#6B7280] dark:text-[#A19EB8] hover:text-[#1F2937] dark:hover:text-white transition cursor-pointer"
                     >
                       Cancel
                     </button>
@@ -687,26 +780,25 @@ export default function ResumePage() {
                       type="button"
                       onClick={handleUploadSubmit}
                       disabled={!uploadFile}
-                      className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white text-xs font-semibold shadow-lg shadow-indigo-600/30 transition cursor-pointer disabled:opacity-40"
+                      className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#7C3AED] to-[#A855F7] hover:from-[#6D28D9] hover:to-[#9333EA] text-white text-xs font-semibold shadow-lg shadow-violet-600/25 transition cursor-pointer disabled:opacity-40"
                     >
-                      Upload & Parse Resume
+                      Upload &amp; Parse Resume
                     </button>
                   </div>
                 </>
               ) : (
-                /* Animated Uploading State */
                 <div className="py-8 text-center space-y-4">
                   <div className="relative inline-flex items-center justify-center">
-                    <div className="w-12 h-12 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-400">
+                    <div className="w-12 h-12 rounded-2xl bg-[#F3E8FF] dark:bg-[#241F3D] border border-[#7C3AED]/25 flex items-center justify-center text-[#7C3AED] dark:text-[#C4B5FD]">
                       <Sparkles className="w-6 h-6 animate-pulse" />
                     </div>
-                    <div className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-slate-900 border border-slate-700 flex items-center justify-center">
-                      <Loader2 className="w-3 h-3 text-indigo-400 animate-spin" />
+                    <div className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-white dark:bg-[#181528] border border-[#E9E5F5] dark:border-violet-400/25 flex items-center justify-center">
+                      <Loader2 className="w-3 h-3 text-[#7C3AED] dark:text-[#A78BFA] animate-spin" />
                     </div>
                   </div>
                   <div>
-                    <h4 className="text-sm font-semibold text-white">Processing Document</h4>
-                    <p className="text-xs text-indigo-300 mt-1">
+                    <h4 className="text-sm font-bold text-[#1F2937] dark:text-white">Processing Document</h4>
+                    <p className="text-xs text-[#7C3AED] dark:text-[#C4B5FD] mt-1 font-medium">
                       {uploadStep === 1 && 'Uploading document to Supabase Storage...'}
                       {uploadStep === 2 && 'Extracting text and structure...'}
                       {uploadStep === 3 && 'Analyzing with Google Gemini AI...'}
@@ -719,10 +811,10 @@ export default function ResumePage() {
                         key={s}
                         className={`h-1.5 rounded-full transition-all duration-300 ${
                           s < uploadStep
-                            ? 'w-6 bg-emerald-400'
+                            ? 'w-6 bg-emerald-500'
                             : s === uploadStep
-                            ? 'w-8 bg-indigo-500 animate-pulse'
-                            : 'w-3 bg-slate-800'
+                              ? 'w-8 bg-[#7C3AED] animate-pulse'
+                              : 'w-3 bg-[#E9E5F5] dark:bg-[#241F3D]'
                         }`}
                       />
                     ))}
@@ -739,22 +831,25 @@ export default function ResumePage() {
         <div
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md animate-in fade-in duration-200"
+          aria-labelledby="delete-resume-title"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0F0D1A]/75 backdrop-blur-md animate-in fade-in duration-200"
         >
-          <div className="w-full max-w-sm rounded-3xl bg-slate-900 border border-slate-800 p-6 shadow-2xl space-y-4">
-            <div className="w-12 h-12 rounded-2xl bg-rose-500/10 border border-rose-500/20 flex items-center justify-center text-rose-400">
+          <div className="w-full max-w-sm rounded-3xl bg-white dark:bg-[#181528] border border-[#E9E5F5] dark:border-violet-400/20 p-6 shadow-2xl space-y-4">
+            <div className="w-12 h-12 rounded-2xl bg-rose-500/10 border border-rose-500/20 flex items-center justify-center text-rose-600 dark:text-rose-400">
               <Trash2 className="w-6 h-6" />
             </div>
 
             <div>
-              <h3 className="text-base font-bold text-white">Delete Resume?</h3>
-              <p className="text-xs text-slate-400 mt-1 leading-relaxed">
-                Are you sure you want to delete <span className="text-slate-200 font-semibold">{deleteTarget.file_name}</span>? This will permanently remove the file from Supabase Storage.
+              <h3 id="delete-resume-title" className="text-base font-bold text-[#1F2937] dark:text-white">
+                Delete Resume?
+              </h3>
+              <p className="text-xs text-[#6B7280] dark:text-[#A19EB8] mt-1 leading-relaxed">
+                Are you sure you want to delete <span className="text-[#1F2937] dark:text-white font-semibold">{deleteTarget.file_name}</span>? This will permanently remove the file from Supabase Storage.
               </p>
             </div>
 
             {deleteTarget.is_primary && (
-              <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-300 text-xs">
+              <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/25 text-amber-700 dark:text-amber-300 text-xs">
                 This is currently your <strong>primary resume</strong>. Deleting it will automatically designate your most recent remaining resume as primary.
               </div>
             )}
@@ -764,7 +859,7 @@ export default function ResumePage() {
                 type="button"
                 onClick={() => setDeleteTarget(null)}
                 disabled={isDeleting}
-                className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-400 hover:text-slate-200 transition cursor-pointer"
+                className="px-4 py-2 rounded-xl text-xs font-semibold text-[#6B7280] dark:text-[#A19EB8] hover:text-[#1F2937] dark:hover:text-white transition cursor-pointer"
               >
                 Cancel
               </button>

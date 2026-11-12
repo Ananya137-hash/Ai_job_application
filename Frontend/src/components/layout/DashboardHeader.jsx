@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react'
+import { useState, useRef, useEffect } from 'react'
 import { useLocation, Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import { SidebarTrigger } from '../ui/sidebar'
@@ -9,10 +9,15 @@ import {
   Settings,
   User,
   Trash2,
-  ShieldAlert,
+  Bell,
+  AlertCircle,
+  CheckCircle2,
+  ArrowRight,
 } from 'lucide-react'
 import ThemeToggle from '../ui/ThemeToggle'
 import DeleteAccountModal from '../dashboard/DeleteAccountModal'
+import { getMissingInfoApplications } from '../../services/jobsService'
+import { calculateProfileCompleteness } from '../../lib/profileCompleteness'
 import { toast } from 'sonner'
 
 function GoogleIcon(props) {
@@ -43,9 +48,29 @@ export default function DashboardHeader() {
   const location = useLocation()
   const navigate = useNavigate()
 
-  const [isDropdownOpen, setIsDropdownOpen] = useState(false)
+  const [dropdownPath, setDropdownPath] = useState(null)
+  const [pendingPath, setPendingPath] = useState(null)
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false)
+  const [missingInfoApps, setMissingInfoApps] = useState([])
   const dropdownRef = useRef(null)
+  const pendingRef = useRef(null)
+
+  const isDropdownOpen = dropdownPath === location.pathname
+  const isPendingOpen = pendingPath === location.pathname
+  const setIsDropdownOpen = (updater) => {
+    setDropdownPath((prev) => {
+      const currentlyOpen = prev === location.pathname
+      const next = typeof updater === 'function' ? updater(currentlyOpen) : updater
+      return next ? location.pathname : null
+    })
+  }
+  const setIsPendingOpen = (updater) => {
+    setPendingPath((prev) => {
+      const currentlyOpen = prev === location.pathname
+      const next = typeof updater === 'function' ? updater(currentlyOpen) : updater
+      return next ? location.pathname : null
+    })
+  }
 
   const displayName =
     profile?.full_name ||
@@ -60,23 +85,38 @@ export default function DashboardHeader() {
     user?.user_metadata?.avatar_url ||
     user?.user_metadata?.picture
 
-  // Close dropdown on click outside
+  const completeness = calculateProfileCompleteness(profile)
+  const pendingActionCount = missingInfoApps.length + (completeness.incomplete.length > 0 ? 1 : 0)
+
+  // Fetch any missing-info applications for the in-app Pending Actions popover
+  useEffect(() => {
+    let active = true
+    if (user?.id) {
+      getMissingInfoApplications()
+        .then((apps) => {
+          if (active && Array.isArray(apps)) setMissingInfoApps(apps)
+        })
+        .catch(() => {})
+    }
+    return () => {
+      active = false
+    }
+  }, [user?.id, location.pathname])
+
+  // Close popovers on click outside
   useEffect(() => {
     function handleClickOutside(event) {
       if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
-        setIsDropdownOpen(false)
+        setDropdownPath(null)
+      }
+      if (pendingRef.current && !pendingRef.current.contains(event.target)) {
+        setPendingPath(null)
       }
     }
     document.addEventListener('mousedown', handleClickOutside)
     return () => document.removeEventListener('mousedown', handleClickOutside)
   }, [])
 
-  // Close dropdown on route change
-  useEffect(() => {
-    setIsDropdownOpen(false)
-  }, [location.pathname])
-
-  // Map route to clean breadcrumb
   const getBreadcrumbTitle = (pathname) => {
     switch (pathname) {
       case '/dashboard':
@@ -95,7 +135,7 @@ export default function DashboardHeader() {
       case '/dashboard/applications/applied':
         return 'Applied Jobs'
       case '/dashboard/billing':
-        return 'Billing / Credits'
+        return 'Billing & Plan'
       case '/dashboard/settings':
         return 'Profile Settings'
       default:
@@ -130,24 +170,24 @@ export default function DashboardHeader() {
 
   return (
     <>
-      <header className="sticky top-0 z-30 h-16 border-b border-[#8DA9C4]/30 dark:border-[#8DA9C4]/20 bg-white/80 dark:bg-[#0B2545]/85 backdrop-blur-xl px-4 sm:px-6 flex items-center justify-between gap-4 transition-colors duration-200">
+      <header className="sticky top-0 z-30 h-16 border-b border-[#E9E5F5] dark:border-violet-400/15 bg-white/85 dark:bg-[#0F0D1A]/85 backdrop-blur-xl px-4 sm:px-6 flex items-center justify-between gap-4 transition-colors duration-200">
         {/* Left: Sidebar Trigger & Clean Breadcrumbs */}
         <div className="flex items-center gap-3">
-          <SidebarTrigger className="text-[#0B2545] dark:text-[#8DA9C4] hover:text-[#1D4ED8] dark:hover:text-[#F7F9FC] hover:bg-[#EEF2F7] dark:hover:bg-[#13315C] p-2 rounded-xl transition-colors cursor-pointer" />
+          <SidebarTrigger className="text-[#1F2937] dark:text-[#A19EB8] hover:text-[#7C3AED] dark:hover:text-[#F8F7FF] hover:bg-[#F3E8FF]/60 dark:hover:bg-[#1E1A33] p-2 rounded-xl transition-colors cursor-pointer" />
 
-          <div className="h-4 w-px bg-[#8DA9C4]/30 hidden sm:block" />
+          <div className="h-4 w-px bg-[#E9E5F5] dark:bg-violet-400/20 hidden sm:block" />
 
-          <nav className="flex items-center gap-1.5 text-xs text-[#50657B] dark:text-[#8DA9C4]">
+          <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs text-[#6B7280] dark:text-[#A19EB8]">
             <Link
               to="/dashboard"
-              className="hover:text-[#1D4ED8] dark:hover:text-[#F7F9FC] transition-colors font-semibold text-[#0B2545] dark:text-[#F7F9FC]"
+              className="hover:text-[#7C3AED] dark:hover:text-[#C4B5FD] transition-colors font-semibold text-[#1F2937] dark:text-[#F8F7FF]"
             >
               AppliBot
             </Link>
             {location.pathname !== '/dashboard' && (
               <>
-                <ChevronRight className="w-3.5 h-3.5 text-[#8DA9C4]" />
-                <span className="text-[#0B2545] dark:text-[#F7F9FC] font-medium">
+                <ChevronRight className="w-3.5 h-3.5 text-[#9CA3AF] dark:text-[#A19EB8]" />
+                <span className="text-[#7C3AED] dark:text-[#C4B5FD] font-semibold">
                   {currentTitle}
                 </span>
               </>
@@ -155,8 +195,83 @@ export default function DashboardHeader() {
           </nav>
         </div>
 
-        {/* Right: Theme Toggle & Profile Settings Bar / Dropdown */}
+        {/* Right: Pending Actions Popover, Theme Toggle & Profile Dropdown */}
         <div className="flex items-center gap-2 sm:gap-3">
+          {/* In-App Pending Actions Indicator */}
+          <div className="relative" ref={pendingRef}>
+            <button
+              type="button"
+              onClick={() => setIsPendingOpen((prev) => !prev)}
+              aria-label="Pending profile and application actions"
+              aria-expanded={isPendingOpen}
+              className="relative p-2 rounded-xl border border-[#E9E5F5] dark:border-violet-400/20 bg-white dark:bg-[#1E1A33] hover:bg-[#F3E8FF]/60 dark:hover:bg-[#241F3D] text-[#6B7280] dark:text-[#A19EB8] hover:text-[#7C3AED] dark:hover:text-white transition-colors cursor-pointer"
+            >
+              <Bell className="w-4 h-4" />
+              {pendingActionCount > 0 && (
+                <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-[#F59E0B] ring-2 ring-white dark:ring-[#0F0D1A]" />
+              )}
+            </button>
+
+            {isPendingOpen && (
+              <div className="absolute right-0 mt-2 w-72 rounded-2xl bg-white dark:bg-[#1E1A33] border border-[#E9E5F5] dark:border-violet-400/20 shadow-xl overflow-hidden z-50 animate-in fade-in zoom-in-95 duration-150">
+                <div className="p-3.5 border-b border-[#E9E5F5] dark:border-violet-400/15 bg-[#F8F7FF] dark:bg-[#181528] flex items-center justify-between">
+                  <span className="text-xs font-bold text-[#1F2937] dark:text-white">
+                    Pending Actions
+                  </span>
+                  <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#F3E8FF] dark:bg-[#8B5CF6]/20 text-[#7C3AED] dark:text-[#C4B5FD]">
+                    {pendingActionCount} item{pendingActionCount === 1 ? '' : 's'}
+                  </span>
+                </div>
+
+                <div className="p-2.5 space-y-2 max-h-72 overflow-y-auto">
+                  {missingInfoApps.map((app) => (
+                    <Link
+                      key={app.id}
+                      to="/dashboard/applications"
+                      onClick={() => setIsPendingOpen(false)}
+                      className="flex items-start gap-2.5 p-2.5 rounded-xl bg-amber-500/10 hover:bg-amber-500/15 border border-amber-500/25 transition-colors"
+                    >
+                      <AlertCircle className="w-4 h-4 text-[#F59E0B] shrink-0 mt-0.5" />
+                      <div className="min-w-0 flex-1">
+                        <p className="text-xs font-semibold text-[#1F2937] dark:text-white truncate">
+                          Missing info for {app.platform || 'Application'}
+                        </p>
+                        <p className="text-[11px] text-[#6B7280] dark:text-[#A19EB8] mt-0.5">
+                          {(app.missing_fields || []).join(', ') || 'Complete required fields'}
+                        </p>
+                      </div>
+                      <ArrowRight className="w-3.5 h-3.5 text-[#F59E0B] shrink-0 mt-0.5" />
+                    </Link>
+                  ))}
+
+                  {completeness.incomplete.length > 0 ? (
+                    <Link
+                      to="/dashboard/profile"
+                      onClick={() => setIsPendingOpen(false)}
+                      className="flex items-start gap-2.5 p-2.5 rounded-xl bg-[#F8F7FF] dark:bg-[#181528] hover:bg-[#F3E8FF]/60 dark:hover:bg-[#241F3D] border border-[#E9E5F5] dark:border-violet-400/15 transition-colors"
+                    >
+                      <AlertCircle className="w-4 h-4 text-[#7C3AED] dark:text-[#A78BFA] shrink-0 mt-0.5" />
+                      <div className="min-w-0 flex-1">
+                        <p className="text-xs font-semibold text-[#1F2937] dark:text-white">
+                          Profile {completeness.score}% Complete
+                        </p>
+                        <p className="text-[11px] text-[#6B7280] dark:text-[#A19EB8] mt-0.5">
+                          {completeness.recommendedSteps[0]?.label || 'Complete remaining sections'}
+                        </p>
+                      </div>
+                      <ArrowRight className="w-3.5 h-3.5 text-[#7C3AED] dark:text-[#A78BFA] shrink-0 mt-0.5" />
+                    </Link>
+                  ) : missingInfoApps.length === 0 ? (
+                    <div className="flex items-center gap-2.5 p-3 text-xs text-emerald-600 dark:text-emerald-400">
+                      <CheckCircle2 className="w-4 h-4 shrink-0" />
+                      <span>All profile and application checks are clear.</span>
+                    </div>
+                  ) : null}
+                </div>
+              </div>
+            )}
+          </div>
+
           <ThemeToggle />
 
           {/* Interactive Profile Settings Bar */}
@@ -166,45 +281,45 @@ export default function DashboardHeader() {
               onClick={() => setIsDropdownOpen((prev) => !prev)}
               aria-label="Profile settings menu"
               aria-expanded={isDropdownOpen}
-              className={`flex items-center gap-2 p-1 sm:pr-2.5 rounded-xl border text-xs font-medium transition-all duration-200 cursor-pointer ${
+              className={`flex items-center gap-2 p-1 sm:pr-2.5 rounded-full border text-xs font-medium transition-all duration-200 cursor-pointer ${
                 isDropdownOpen
-                  ? 'bg-[#1D4ED8]/10 dark:bg-[#1D4ED8]/20 border-[#1D4ED8]/40 text-[#1D4ED8] dark:text-white shadow-sm'
-                  : 'bg-[#EEF2F7] hover:bg-[#E0EBF7] dark:bg-[#13315C] dark:hover:bg-[#1A3F75] border-[#8DA9C4]/30 dark:border-[#8DA9C4]/20 text-[#0B2545] dark:text-[#F7F9FC]'
+                  ? 'bg-[#F3E8FF] dark:bg-[#8B5CF6]/20 border-[#7C3AED]/40 text-[#7C3AED] dark:text-white shadow-sm'
+                  : 'bg-white hover:bg-[#F8F7FF] dark:bg-[#1E1A33] dark:hover:bg-[#241F3D] border-[#E9E5F5] dark:border-violet-400/20 text-[#1F2937] dark:text-[#F8F7FF]'
               }`}
             >
               {userAvatar ? (
                 <img
                   src={userAvatar}
                   alt={displayName}
-                  className="w-7 h-7 rounded-lg object-cover border border-[#8DA9C4]/40 shrink-0"
+                  className="w-7 h-7 rounded-full object-cover border border-[#E9E5F5] dark:border-violet-400/30 shrink-0"
                 />
               ) : (
-                <div className="w-7 h-7 rounded-lg bg-[#1D4ED8]/10 text-[#1D4ED8] dark:bg-[#1D4ED8]/25 dark:text-[#F7F9FC] flex items-center justify-center font-bold text-xs border border-[#1D4ED8]/20 shrink-0">
+                <div className="w-7 h-7 rounded-full bg-gradient-to-br from-[#7C3AED] to-[#A855F7] text-white flex items-center justify-center font-bold text-xs shrink-0">
                   {displayName.charAt(0).toUpperCase()}
                 </div>
               )}
-              <span className="hidden sm:inline-block max-w-[120px] truncate text-left">
+              <span className="hidden sm:inline-block max-w-[120px] truncate text-left font-semibold">
                 {displayName}
               </span>
               <ChevronDown
-                className={`w-3.5 h-3.5 text-[#8DA9C4] transition-transform duration-200 ${
-                  isDropdownOpen ? 'rotate-180 text-[#1D4ED8]' : ''
+                className={`w-3.5 h-3.5 text-[#6B7280] dark:text-[#A19EB8] transition-transform duration-200 ${
+                  isDropdownOpen ? 'rotate-180 text-[#7C3AED] dark:text-[#C4B5FD]' : ''
                 }`}
               />
             </button>
 
             {/* Profile Settings Dropdown Menu */}
             {isDropdownOpen && (
-              <div className="absolute right-0 mt-2 w-64 rounded-2xl bg-white dark:bg-[#0B2545] border border-[#8DA9C4]/30 dark:border-[#8DA9C4]/20 shadow-xl overflow-hidden z-50 animate-in fade-in zoom-in-95 duration-150">
+              <div className="absolute right-0 mt-2 w-64 rounded-2xl bg-white dark:bg-[#1E1A33] border border-[#E9E5F5] dark:border-violet-400/20 shadow-xl overflow-hidden z-50 animate-in fade-in zoom-in-95 duration-150">
                 {/* User Info Header */}
-                <div className="p-3.5 border-b border-[#8DA9C4]/20 bg-[#F7F9FC] dark:bg-[#081D37]">
-                  <p className="font-bold text-xs text-[#0B2545] dark:text-white truncate">
+                <div className="p-3.5 border-b border-[#E9E5F5] dark:border-violet-400/15 bg-[#F8F7FF] dark:bg-[#181528]">
+                  <p className="font-bold text-xs text-[#1F2937] dark:text-white truncate">
                     {displayName}
                   </p>
-                  <p className="text-[11px] text-[#50657B] dark:text-[#8DA9C4] truncate mt-0.5 font-mono">
+                  <p className="text-[11px] text-[#6B7280] dark:text-[#A19EB8] truncate mt-0.5 font-mono">
                     {userEmail}
                   </p>
-                  <div className="inline-flex items-center gap-1 mt-1.5 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300">
+                  <div className="inline-flex items-center gap-1 mt-1.5 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#F3E8FF] text-[#7C3AED] dark:bg-[#8B5CF6]/20 dark:text-[#C4B5FD]">
                     <GoogleIcon className="w-3 h-3" />
                     <span>Google Login Active</span>
                   </div>
@@ -215,25 +330,25 @@ export default function DashboardHeader() {
                   <Link
                     to="/dashboard/settings"
                     onClick={() => setIsDropdownOpen(false)}
-                    className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-[#0B2545] dark:text-[#F7F9FC] hover:bg-[#EEF2F7] dark:hover:bg-[#13315C] transition-colors"
+                    className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-[#1F2937] dark:text-[#F8F7FF] hover:bg-[#F3F0FF] dark:hover:bg-[#241F3D] transition-colors"
                   >
-                    <Settings className="w-4 h-4 text-[#1D4ED8] dark:text-[#60A5FA]" />
+                    <Settings className="w-4 h-4 text-[#7C3AED] dark:text-[#A78BFA]" />
                     <span>Profile Settings</span>
                   </Link>
 
                   <Link
                     to="/dashboard/profile"
                     onClick={() => setIsDropdownOpen(false)}
-                    className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-[#0B2545] dark:text-[#F7F9FC] hover:bg-[#EEF2F7] dark:hover:bg-[#13315C] transition-colors"
+                    className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-[#1F2937] dark:text-[#F8F7FF] hover:bg-[#F3F0FF] dark:hover:bg-[#241F3D] transition-colors"
                   >
-                    <User className="w-4 h-4 text-[#50657B] dark:text-[#8DA9C4]" />
+                    <User className="w-4 h-4 text-[#6B7280] dark:text-[#A19EB8]" />
                     <span>Candidate Profile</span>
                   </Link>
 
                   <button
                     type="button"
                     onClick={handleSwitchGoogleAccount}
-                    className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-[#0B2545] dark:text-[#F7F9FC] hover:bg-[#EEF2F7] dark:hover:bg-[#13315C] transition-colors text-left cursor-pointer"
+                    className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-[#1F2937] dark:text-[#F8F7FF] hover:bg-[#F3F0FF] dark:hover:bg-[#241F3D] transition-colors text-left cursor-pointer"
                   >
                     <GoogleIcon className="w-4 h-4 shrink-0" />
                     <span>Change Login Google Account</span>
@@ -241,7 +356,7 @@ export default function DashboardHeader() {
                 </div>
 
                 {/* Divider */}
-                <div className="border-t border-[#8DA9C4]/20 my-1" />
+                <div className="border-t border-[#E9E5F5] dark:border-violet-400/15 my-1" />
 
                 {/* Danger & Logout Actions */}
                 <div className="p-1.5 space-y-0.5">
@@ -260,7 +375,7 @@ export default function DashboardHeader() {
                   <button
                     type="button"
                     onClick={handleSignOutClick}
-                    className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-[#50657B] dark:text-[#8DA9C4] hover:text-[#0B2545] dark:hover:text-white hover:bg-[#EEF2F7] dark:hover:bg-[#13315C] transition-colors text-left cursor-pointer"
+                    className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-[#6B7280] dark:text-[#A19EB8] hover:text-[#1F2937] dark:hover:text-white hover:bg-[#F3F0FF] dark:hover:bg-[#241F3D] transition-colors text-left cursor-pointer"
                   >
                     <LogOut className="w-4 h-4 shrink-0" />
                     <span>Logout</span>
@@ -272,9 +387,10 @@ export default function DashboardHeader() {
 
           {/* Direct Quick Sign Out Button */}
           <button
+            type="button"
             onClick={handleSignOutClick}
             title="Sign out"
-            className="p-2 sm:px-3 sm:py-1.5 rounded-xl bg-[#EEF2F7] hover:bg-rose-50 dark:bg-[#13315C] dark:hover:bg-rose-950/40 border border-[#8DA9C4]/30 dark:border-[#8DA9C4]/20 hover:border-rose-400 text-[#50657B] hover:text-rose-600 dark:text-[#8DA9C4] dark:hover:text-rose-400 text-xs font-medium transition-all duration-200 flex items-center gap-1.5 cursor-pointer shadow-sm"
+            className="p-2 sm:px-3 sm:py-1.5 rounded-xl bg-white hover:bg-rose-50 dark:bg-[#1E1A33] dark:hover:bg-rose-950/40 border border-[#E9E5F5] dark:border-violet-400/20 hover:border-rose-300 dark:hover:border-rose-500/40 text-[#6B7280] hover:text-rose-600 dark:text-[#A19EB8] dark:hover:text-rose-400 text-xs font-medium transition-all duration-200 flex items-center gap-1.5 cursor-pointer shadow-xs"
           >
             <LogOut className="w-4 h-4" />
             <span className="hidden sm:inline">Sign Out</span>

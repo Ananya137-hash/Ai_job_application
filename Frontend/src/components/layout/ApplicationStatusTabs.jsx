@@ -1,17 +1,16 @@
-import React from 'react'
 import { NavLink } from 'react-router-dom'
 import { Bookmark, Send } from 'lucide-react'
 
 export default function ApplicationStatusTabs({ savedCount, appliedCount }) {
   return (
-    <div className="flex items-center gap-1.5 p-1 bg-white dark:bg-[#13315C] border border-[#8DA9C4]/30 dark:border-[#8DA9C4]/20 rounded-2xl shadow-sm">
+    <div className="flex items-center gap-1.5 p-1 bg-white dark:bg-[#181528] border border-[#E9E5F5] dark:border-violet-400/20 rounded-2xl shadow-xs">
       <NavLink
         to="/dashboard/applications/saved"
         className={({ isActive }) =>
           `flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs font-medium transition-all duration-200 ${
             isActive
-              ? 'bg-[#1D4ED8] text-white shadow-md shadow-[#1D4ED8]/25'
-              : 'text-[#50657B] dark:text-[#8DA9C4] hover:text-[#0B2545] dark:hover:text-white hover:bg-[#EEF2F7] dark:hover:bg-[#1E3A5F]'
+              ? 'bg-gradient-to-r from-[#7C3AED] to-[#A855F7] text-white shadow-md shadow-violet-600/25'
+              : 'text-[#6B7280] dark:text-[#A19EB8] hover:text-[#1F2937] dark:hover:text-white hover:bg-[#F3F0FF] dark:hover:bg-[#241F3D]'
           }`
         }
       >
@@ -29,8 +28,8 @@ export default function ApplicationStatusTabs({ savedCount, appliedCount }) {
         className={({ isActive }) =>
           `flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs font-medium transition-all duration-200 ${
             isActive
-              ? 'bg-[#1D4ED8] text-white shadow-md shadow-[#1D4ED8]/25'
-              : 'text-[#50657B] dark:text-[#8DA9C4] hover:text-[#0B2545] dark:hover:text-white hover:bg-[#EEF2F7] dark:hover:bg-[#1E3A5F]'
+              ? 'bg-gradient-to-r from-[#7C3AED] to-[#A855F7] text-white shadow-md shadow-violet-600/25'
+              : 'text-[#6B7280] dark:text-[#A19EB8] hover:text-[#1F2937] dark:hover:text-white hover:bg-[#F3F0FF] dark:hover:bg-[#241F3D]'
           }`
         }
       >

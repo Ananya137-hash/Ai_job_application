@@ -1,4 +1,3 @@
-import React from 'react'
 import { Sparkles } from 'lucide-react'
 
 export default function BlankPage({
@@ -10,12 +9,12 @@ export default function BlankPage({
 }) {
   return (
     <div className="space-y-6 w-full animate-in fade-in-50 duration-300">
-      {/* Top Banner / Header without capsule headings */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-[#8DA9C4]/30 dark:border-[#8DA9C4]/20">
+      {/* Top Banner / Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-[#E9E5F5] dark:border-violet-400/15">
         <div className="space-y-1">
-          <h1 className="text-2xl font-bold tracking-tight text-[#0B2545] dark:text-white">{title}</h1>
+          <h1 className="text-2xl font-bold tracking-tight text-[#1F2937] dark:text-white">{title}</h1>
           {subtitle && (
-            <p className="text-xs sm:text-sm text-[#50657B] dark:text-[#8DA9C4] max-w-2xl">{subtitle}</p>
+            <p className="text-xs sm:text-sm text-[#6B7280] dark:text-[#A19EB8] max-w-2xl">{subtitle}</p>
           )}
         </div>
 
@@ -26,16 +25,15 @@ export default function BlankPage({
         )}
       </div>
 
-      {/* Clean, Modern Blank Canvas Container */}
+      {/* Canvas Container */}
       {children || (
-        <div className="min-h-[460px] rounded-2xl bg-white dark:bg-[#13315C] border border-dashed border-[#8DA9C4]/40 dark:border-[#8DA9C4]/25 flex flex-col items-center justify-center p-8 sm:p-12 text-center relative overflow-hidden group shadow-sm">
-          {/* Minimalist Icon Box */}
-          <div className="w-14 h-14 rounded-xl bg-[#EEF2F7] dark:bg-[#1E3A5F] border border-[#8DA9C4]/30 dark:border-[#8DA9C4]/20 flex items-center justify-center text-[#1D4ED8] dark:text-[#60A5FA] mb-4 shadow-sm group-hover:scale-105 transition-transform duration-300">
+        <div className="min-h-[460px] rounded-2xl bg-white dark:bg-[#181528] border border-dashed border-[#E9E5F5] dark:border-violet-400/20 flex flex-col items-center justify-center p-8 sm:p-12 text-center relative overflow-hidden group violet-card-shadow">
+          <div className="w-14 h-14 rounded-xl bg-[#F3E8FF] dark:bg-[#241F3D] border border-[#E9E5F5] dark:border-violet-400/20 flex items-center justify-center text-[#7C3AED] dark:text-[#A78BFA] mb-4 shadow-sm group-hover:scale-105 transition-transform duration-300">
             <Icon className="w-7 h-7" />
           </div>
 
-          <h3 className="text-base font-semibold text-[#0B2545] dark:text-white">{title} Module</h3>
-          <p className="text-xs sm:text-sm text-[#50657B] dark:text-[#8DA9C4] max-w-md mt-2 leading-relaxed">
+          <h3 className="text-base font-semibold text-[#1F2937] dark:text-white">{title} Module</h3>
+          <p className="text-xs sm:text-sm text-[#6B7280] dark:text-[#A19EB8] max-w-md mt-2 leading-relaxed">
             This module is ready for implementation. Content and interactive tools will be added here.
           </p>
         </div>

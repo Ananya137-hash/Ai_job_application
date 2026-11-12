@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+import { useState, useEffect } from 'react'
 import {
   AlertTriangle,
   Mail,
@@ -20,7 +20,7 @@ export default function DeleteAccountModal({ isOpen, onClose }) {
   const { user, signOut } = useAuth()
   const navigate = useNavigate()
 
-  const [step, setStep] = useState(1) // 1 = Confirm Email, 2 = Enter OTP Code
+  const [step, setStep] = useState(1)
   const [typedEmail, setTypedEmail] = useState('')
   const [otpCode, setOtpCode] = useState('')
   const [isSendingOtp, setIsSendingOtp] = useState(false)
@@ -30,19 +30,35 @@ export default function DeleteAccountModal({ isOpen, onClose }) {
   const registeredEmail = (user?.email || '').toLowerCase().trim()
   const isEmailMatched = typedEmail.toLowerCase().trim() === registeredEmail
 
-  // Reset state whenever modal is opened/closed
   useEffect(() => {
-    if (isOpen) {
-      setStep(1)
-      setTypedEmail('')
-      setOtpCode('')
-      setIsSendingOtp(false)
-      setIsDeleting(false)
-      setResendTimer(0)
+    if (!isOpen) return
+    let active = true
+    Promise.resolve().then(() => {
+      if (active) {
+        setStep(1)
+        setTypedEmail('')
+        setOtpCode('')
+        setIsSendingOtp(false)
+        setIsDeleting(false)
+        setResendTimer(0)
+      }
+    })
+    return () => {
+      active = false
     }
   }, [isOpen])
 
-  // Countdown timer for Resend Code
+  useEffect(() => {
+    if (!isOpen) return
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape' && !isDeleting && !isSendingOtp) {
+        onClose()
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [isOpen, isDeleting, isSendingOtp, onClose])
+
   useEffect(() => {
     if (resendTimer <= 0) return
     const interval = setInterval(() => {
@@ -53,7 +69,6 @@ export default function DeleteAccountModal({ isOpen, onClose }) {
 
   if (!isOpen) return null
 
-  // 1. Send OTP to registered Gmail
   const handleSendOtp = async (e) => {
     if (e) e.preventDefault()
     if (!isEmailMatched) {
@@ -80,7 +95,6 @@ export default function DeleteAccountModal({ isOpen, onClose }) {
     }
   }
 
-  // 2. Validate OTP and execute permanent deletion
   const handleConfirmDelete = async (e) => {
     if (e) e.preventDefault()
     const cleanCode = otpCode.trim()
@@ -105,31 +119,36 @@ export default function DeleteAccountModal({ isOpen, onClose }) {
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="delete-account-title"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4"
+    >
       {/* Dimmed Backdrop */}
       <div
-        className="fixed inset-0 bg-[#07172C]/80 backdrop-blur-sm transition-opacity animate-in fade-in duration-200"
+        className="fixed inset-0 bg-[#0F0D1A]/80 backdrop-blur-sm transition-opacity animate-in fade-in duration-200"
         onClick={() => {
           if (!isDeleting && !isSendingOtp) onClose()
         }}
       />
 
       {/* Modal Dialog Card */}
-      <div className="relative w-full max-w-lg bg-white dark:bg-[#0B2545] border border-rose-200 dark:border-rose-900/60 rounded-2xl shadow-2xl overflow-hidden z-10 animate-in zoom-in-95 duration-200">
+      <div className="relative w-full max-w-lg bg-white dark:bg-[#181528] border border-rose-200 dark:border-rose-500/35 rounded-3xl shadow-2xl overflow-hidden z-10 animate-in zoom-in-95 duration-200">
         {/* Top Danger Accent Bar */}
-        <div className="h-1.5 w-full bg-rose-500" />
+        <div className="h-1.5 w-full bg-gradient-to-r from-rose-500 via-pink-500 to-rose-600" />
 
         {/* Modal Header */}
-        <div className="p-5 sm:p-6 pb-4 border-b border-[#D1DDEB]/60 dark:border-[#8DA9C4]/20 flex items-start justify-between gap-4">
+        <div className="p-5 sm:p-6 pb-4 border-b border-[#E9E5F5] dark:border-violet-400/15 flex items-start justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800/60 flex items-center justify-center text-rose-600 dark:text-rose-400 shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-500/30 flex items-center justify-center text-rose-600 dark:text-rose-400 shrink-0">
               <ShieldAlert className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-base sm:text-lg font-bold text-[#0B2545] dark:text-white">
+              <h3 id="delete-account-title" className="text-base sm:text-lg font-bold text-[#1F2937] dark:text-white">
                 Delete AppliBot Account
               </h3>
-              <p className="text-xs text-[#50657B] dark:text-[#8DA9C4] mt-0.5">
+              <p className="text-xs text-[#6B7280] dark:text-[#A19EB8] mt-0.5">
                 {step === 1 ? 'Step 1 of 2: Confirm Identity' : 'Step 2 of 2: Verify Gmail Code'}
               </p>
             </div>
@@ -137,9 +156,10 @@ export default function DeleteAccountModal({ isOpen, onClose }) {
 
           <button
             type="button"
+            aria-label="Close"
             onClick={onClose}
             disabled={isDeleting || isSendingOtp}
-            className="p-1.5 rounded-lg text-[#50657B] dark:text-[#8DA9C4] hover:text-[#0B2545] dark:hover:text-white hover:bg-[#EEF2F7] dark:hover:bg-[#13315C] transition-colors cursor-pointer"
+            className="p-1.5 rounded-lg text-[#6B7280] dark:text-[#A19EB8] hover:text-[#1F2937] dark:hover:text-white hover:bg-[#F3E8FF]/60 dark:hover:bg-[#241F3D] transition-colors cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -147,11 +167,9 @@ export default function DeleteAccountModal({ isOpen, onClose }) {
 
         {/* Modal Body */}
         <div className="p-5 sm:p-6 space-y-5">
-          {/* STEP 1: ALERT MESSAGE & GMAIL ADDRESS CONFIRMATION */}
           {step === 1 && (
             <form onSubmit={handleSendOtp} className="space-y-4">
-              {/* Alert Warning Box */}
-              <div className="p-3.5 rounded-xl bg-rose-50/80 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/60 text-xs text-rose-800 dark:text-rose-300 space-y-2">
+              <div className="p-3.5 rounded-xl bg-rose-50/80 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-500/30 text-xs text-rose-800 dark:text-rose-300 space-y-2">
                 <div className="flex items-center gap-2 font-semibold text-rose-900 dark:text-rose-200">
                   <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
                   <span>Permanent Action &ndash; This Cannot Be Undone</span>
@@ -161,27 +179,27 @@ export default function DeleteAccountModal({ isOpen, onClose }) {
                 </p>
               </div>
 
-              {/* Identity Confirmation Instruction */}
               <div className="space-y-2">
-                <label className="block text-xs font-semibold text-[#0B2545] dark:text-[#F7F9FC]">
+                <label htmlFor="delete-confirm-email" className="block text-xs font-semibold text-[#1F2937] dark:text-[#F8F7FF]">
                   Confirm your registered Gmail address:
                 </label>
-                <div className="text-xs font-mono px-3 py-1.5 rounded-lg bg-[#EEF2F7] dark:bg-[#13315C] border border-[#8DA9C4]/30 text-[#1D4ED8] dark:text-[#60A5FA]">
+                <div className="text-xs font-mono px-3 py-1.5 rounded-lg bg-[#F8F7FF] dark:bg-[#131122] border border-[#E9E5F5] dark:border-violet-400/20 text-[#7C3AED] dark:text-[#C4B5FD]">
                   {registeredEmail}
                 </div>
 
                 <div className="relative mt-2">
-                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-[#50657B] dark:text-[#8DA9C4]">
+                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-[#6B7280] dark:text-[#A19EB8]">
                     <Mail className="w-4 h-4" />
                   </div>
                   <input
+                    id="delete-confirm-email"
                     type="email"
                     value={typedEmail}
                     onChange={(e) => setTypedEmail(e.target.value)}
                     placeholder="Type your Gmail address to confirm"
                     autoFocus
                     required
-                    className="w-full pl-9 pr-3 py-2 text-xs rounded-xl bg-white dark:bg-[#07172C] border border-[#8DA9C4]/40 dark:border-[#8DA9C4]/25 text-[#0B2545] dark:text-white placeholder:text-[#8DA9C4] focus:outline-none focus:ring-2 focus:ring-rose-500/40 focus:border-rose-500 transition-all"
+                    className="w-full pl-9 pr-3 py-2 text-xs rounded-xl bg-[#F8F7FF] dark:bg-[#131122] border border-[#E9E5F5] dark:border-violet-400/20 text-[#1F2937] dark:text-white placeholder:text-[#9CA3AF] focus:outline-none focus:ring-2 focus:ring-rose-500/40 focus:border-rose-500 transition-all"
                   />
                 </div>
                 {!isEmailMatched && typedEmail.length > 0 && (
@@ -191,23 +209,22 @@ export default function DeleteAccountModal({ isOpen, onClose }) {
                 )}
               </div>
 
-              {/* Action Buttons */}
               <div className="pt-2 flex items-center justify-end gap-2.5">
                 <button
                   type="button"
                   onClick={onClose}
                   disabled={isSendingOtp}
-                  className="px-4 py-2 rounded-xl text-xs font-medium text-[#50657B] dark:text-[#8DA9C4] hover:bg-[#EEF2F7] dark:hover:bg-[#13315C] transition-colors cursor-pointer"
+                  className="px-4 py-2 rounded-xl text-xs font-medium text-[#6B7280] dark:text-[#A19EB8] hover:bg-[#F3E8FF]/60 dark:hover:bg-[#241F3D] transition-colors cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={!isEmailMatched || isSendingOtp}
-                  className={`px-4 py-2 rounded-xl text-xs font-medium flex items-center gap-2 transition-all cursor-pointer ${
+                  className={`px-4 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 transition-all cursor-pointer ${
                     isEmailMatched && !isSendingOtp
                       ? 'bg-rose-600 hover:bg-rose-700 text-white shadow-md shadow-rose-600/20'
-                      : 'bg-slate-200 dark:bg-slate-800 text-slate-400 cursor-not-allowed'
+                      : 'bg-[#E9E5F5] dark:bg-[#241F3D] text-[#9CA3AF] cursor-not-allowed'
                   }`}
                 >
                   {isSendingOtp ? (
@@ -226,12 +243,11 @@ export default function DeleteAccountModal({ isOpen, onClose }) {
             </form>
           )}
 
-          {/* STEP 2: ENTER CONFIRMATION CODE SENT TO GMAIL */}
           {step === 2 && (
             <form onSubmit={handleConfirmDelete} className="space-y-4">
-              <div className="p-3.5 rounded-xl bg-blue-50/80 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-900/60 text-xs text-blue-900 dark:text-blue-300 space-y-1">
+              <div className="p-3.5 rounded-xl bg-[#F3E8FF]/70 dark:bg-[#241F3D] border border-[#7C3AED]/25 text-xs text-[#6D28D9] dark:text-[#C4B5FD] space-y-1">
                 <div className="flex items-center gap-1.5 font-semibold">
-                  <CheckCircle2 className="w-4 h-4 text-blue-600 shrink-0" />
+                  <CheckCircle2 className="w-4 h-4 text-[#7C3AED] dark:text-[#A78BFA] shrink-0" />
                   <span>Confirmation Code Dispatched</span>
                 </div>
                 <p className="text-[11px] leading-relaxed">
@@ -240,14 +256,15 @@ export default function DeleteAccountModal({ isOpen, onClose }) {
               </div>
 
               <div className="space-y-2">
-                <label className="block text-xs font-semibold text-[#0B2545] dark:text-[#F7F9FC]">
+                <label htmlFor="delete-otp-input" className="block text-xs font-semibold text-[#1F2937] dark:text-[#F8F7FF]">
                   Enter 6-Digit Gmail Confirmation Code:
                 </label>
                 <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-[#50657B] dark:text-[#8DA9C4]">
+                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-[#6B7280] dark:text-[#A19EB8]">
                     <KeyRound className="w-4 h-4" />
                   </div>
                   <input
+                    id="delete-otp-input"
                     type="text"
                     maxLength={6}
                     value={otpCode}
@@ -255,10 +272,10 @@ export default function DeleteAccountModal({ isOpen, onClose }) {
                     placeholder="123456"
                     autoFocus
                     required
-                    className="w-full pl-9 pr-3 py-2.5 text-center font-mono text-base tracking-widest font-bold rounded-xl bg-white dark:bg-[#07172C] border border-[#8DA9C4]/40 dark:border-[#8DA9C4]/25 text-[#0B2545] dark:text-white placeholder:text-[#8DA9C4] focus:outline-none focus:ring-2 focus:ring-rose-500/40 focus:border-rose-500 transition-all"
+                    className="w-full pl-9 pr-3 py-2.5 text-center font-mono text-base tracking-widest font-bold rounded-xl bg-[#F8F7FF] dark:bg-[#131122] border border-[#E9E5F5] dark:border-violet-400/20 text-[#1F2937] dark:text-white placeholder:text-[#9CA3AF] focus:outline-none focus:ring-2 focus:ring-rose-500/40 focus:border-rose-500 transition-all"
                   />
                 </div>
-                <div className="flex items-center justify-between text-[11px] text-[#50657B] dark:text-[#8DA9C4] pt-1">
+                <div className="flex items-center justify-between text-[11px] text-[#6B7280] dark:text-[#A19EB8] pt-1">
                   <span>Code expires in 10 minutes</span>
                   {resendTimer > 0 ? (
                     <span>Resend in {resendTimer}s</span>
@@ -267,7 +284,7 @@ export default function DeleteAccountModal({ isOpen, onClose }) {
                       type="button"
                       onClick={handleSendOtp}
                       disabled={isSendingOtp}
-                      className="text-[#1D4ED8] dark:text-[#60A5FA] hover:underline font-medium cursor-pointer"
+                      className="text-[#7C3AED] dark:text-[#A78BFA] hover:underline font-medium cursor-pointer"
                     >
                       Resend Code
                     </button>
@@ -275,13 +292,12 @@ export default function DeleteAccountModal({ isOpen, onClose }) {
                 </div>
               </div>
 
-              {/* Action Buttons */}
               <div className="pt-2 flex items-center justify-between gap-2.5">
                 <button
                   type="button"
                   onClick={() => setStep(1)}
                   disabled={isDeleting}
-                  className="px-3 py-2 rounded-xl text-xs font-medium text-[#50657B] dark:text-[#8DA9C4] hover:bg-[#EEF2F7] dark:hover:bg-[#13315C] flex items-center gap-1.5 transition-colors cursor-pointer"
+                  className="px-3 py-2 rounded-xl text-xs font-medium text-[#6B7280] dark:text-[#A19EB8] hover:bg-[#F3E8FF]/60 dark:hover:bg-[#241F3D] flex items-center gap-1.5 transition-colors cursor-pointer"
                 >
                   <ArrowLeft className="w-3.5 h-3.5" />
                   <span>Back</span>
@@ -293,7 +309,7 @@ export default function DeleteAccountModal({ isOpen, onClose }) {
                   className={`px-4 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 transition-all cursor-pointer ${
                     otpCode.length === 6 && !isDeleting
                       ? 'bg-rose-600 hover:bg-rose-700 text-white shadow-md shadow-rose-600/30'
-                      : 'bg-slate-200 dark:bg-slate-800 text-slate-400 cursor-not-allowed'
+                      : 'bg-[#E9E5F5] dark:bg-[#241F3D] text-[#9CA3AF] cursor-not-allowed'
                   }`}
                 >
                   {isDeleting ? (

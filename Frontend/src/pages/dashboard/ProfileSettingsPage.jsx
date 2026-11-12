@@ -1,25 +1,25 @@
-import React, { useState } from 'react'
+import { useState } from 'react'
 import { useAuth } from '../../context/AuthContext'
+import { useTheme } from '../../context/ThemeContext'
 import {
   Settings,
   Mail,
   User,
   LogOut,
   Trash2,
-  ShieldAlert,
-  ArrowRight,
-  ExternalLink,
   ShieldCheck,
-  RefreshCw,
   Clock,
-  Sparkles,
+  Sun,
+  Moon,
+  Monitor,
+  Palette,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import DeleteAccountModal from '../../components/dashboard/DeleteAccountModal'
 
 function GoogleIcon(props) {
   return (
-    <svg viewBox="0 0 24 24" width="18" height="18" {...props}>
+    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" {...props}>
       <path
         fill="#4285F4"
         d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
@@ -42,6 +42,9 @@ function GoogleIcon(props) {
 
 export default function ProfileSettingsPage() {
   const { user, profile, changeGoogleAccount, signOut } = useAuth()
+  const { theme, themePreference, setTheme } = useTheme()
+
+  const [activeSection, setActiveSection] = useState('all') // 'all' | 'general' | 'appearance' | 'security'
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false)
   const [isChangingGoogle, setIsChangingGoogle] = useState(false)
   const [isLoggingOut, setIsLoggingOut] = useState(false)
@@ -67,7 +70,6 @@ export default function ProfileSettingsPage() {
 
   const isGoogleAccount = provider.includes('google') || userEmail.endsWith('@gmail.com')
 
-  // Change Google Account handler
   const handleChangeGoogleAccount = async () => {
     try {
       setIsChangingGoogle(true)
@@ -80,7 +82,6 @@ export default function ProfileSettingsPage() {
     }
   }
 
-  // Logout handler
   const handleSignOut = async () => {
     try {
       setIsLoggingOut(true)
@@ -93,180 +94,299 @@ export default function ProfileSettingsPage() {
     }
   }
 
+  const navItems = [
+    { id: 'all', label: 'General', icon: Settings },
+    { id: 'appearance', label: 'Appearance', icon: Palette },
+    { id: 'security', label: 'Account & Security', icon: ShieldCheck },
+  ]
+
+  const themeOptions = [
+    {
+      id: 'light',
+      label: 'Light',
+      desc: 'Soft Violet canvas',
+      icon: Sun,
+    },
+    {
+      id: 'dark',
+      label: 'Dark',
+      desc: 'Obsidian Violet',
+      icon: Moon,
+    },
+    {
+      id: 'system',
+      label: 'System',
+      desc: `Currently ${theme}`,
+      icon: Monitor,
+    },
+  ]
+
+  const showAppearance = activeSection === 'all' || activeSection === 'appearance'
+  const showGeneral = activeSection === 'all' || activeSection === 'general'
+  const showSecurity = activeSection === 'all' || activeSection === 'security'
+
   return (
-    <div className="max-w-4xl mx-auto space-y-6 pb-12">
+    <div className="max-w-5xl mx-auto space-y-6 pb-16">
       {/* 1. Header Section */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-[#8DA9C4]/30 dark:border-[#8DA9C4]/20 pb-5">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-[#E9E5F5] dark:border-violet-400/15 pb-5">
         <div>
-          <h1 className="text-xl sm:text-2xl font-bold text-[#0B2545] dark:text-white tracking-tight">
-            Profile Settings
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#1F2937] dark:text-white tracking-tight">
+            Settings
           </h1>
-          <p className="text-xs sm:text-sm text-[#50657B] dark:text-[#8DA9C4] mt-1">
-            Manage your connected Google account, security preferences, session, and account settings.
+          <p className="text-xs sm:text-sm text-[#6B7280] dark:text-[#A19EB8] mt-1">
+            Customize your experience, theme preferences, and connected account security.
           </p>
         </div>
 
-        {/* Header Quick Logout Button */}
         <button
           type="button"
           onClick={handleSignOut}
           disabled={isLoggingOut}
-          className="self-start sm:self-auto px-3.5 py-2 rounded-xl text-xs font-semibold text-[#50657B] dark:text-[#8DA9C4] hover:text-rose-600 dark:hover:text-rose-400 bg-white dark:bg-[#13315C] hover:bg-rose-50 dark:hover:bg-rose-950/40 border border-[#8DA9C4]/30 dark:border-[#8DA9C4]/20 hover:border-rose-300 dark:hover:border-rose-900 transition-all flex items-center gap-2 cursor-pointer shadow-sm"
+          className="self-start sm:self-auto px-3.5 py-2 rounded-xl text-xs font-semibold text-[#6B7280] dark:text-[#A19EB8] hover:text-rose-600 dark:hover:text-rose-400 bg-white dark:bg-[#181528] hover:bg-rose-50 dark:hover:bg-rose-950/40 border border-[#E9E5F5] dark:border-violet-400/20 hover:border-rose-300 dark:hover:border-rose-500/40 transition-all flex items-center gap-2 cursor-pointer shadow-2xs"
         >
           <LogOut className="w-3.5 h-3.5" />
           <span>{isLoggingOut ? 'Signing Out...' : 'Logout'}</span>
         </button>
       </div>
 
-      {/* 2. Connected Google Account & Identity Card */}
-      <div className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-[#13315C] border border-[#8DA9C4]/30 dark:border-[#8DA9C4]/20 shadow-sm space-y-5">
-        <div className="flex items-center justify-between gap-3 border-b border-[#8DA9C4]/20 pb-4">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-[#1D4ED8]/10 text-[#1D4ED8] dark:bg-[#1D4ED8]/25 dark:text-[#60A5FA] flex items-center justify-center font-bold">
-              <User className="w-4 h-4" />
+      {/* 2. Two-Column Settings Shell (Matching Infographic) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        {/* Left Sub-Nav */}
+        <nav
+          aria-label="Settings sections"
+          className="lg:col-span-3 rounded-2xl bg-white dark:bg-[#181528] border border-[#E9E5F5] dark:border-violet-400/18 p-2.5 violet-card-shadow flex lg:flex-col gap-1 overflow-x-auto"
+        >
+          {navItems.map((item) => {
+            const Icon = item.icon
+            const isActive = activeSection === item.id
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setActiveSection(item.id)}
+                className={`flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all whitespace-nowrap cursor-pointer ${
+                  isActive
+                    ? 'bg-[#F3E8FF] dark:bg-[#8B5CF6]/18 text-[#7C3AED] dark:text-[#C4B5FD] border border-[#7C3AED]/20'
+                    : 'text-[#6B7280] dark:text-[#A19EB8] hover:text-[#1F2937] dark:hover:text-white hover:bg-[#F8F7FF] dark:hover:bg-[#241F3D]/60 border border-transparent'
+                }`}
+              >
+                <Icon className="w-4 h-4 shrink-0" />
+                <span>{item.label}</span>
+              </button>
+            )
+          })}
+        </nav>
+
+        {/* Right Content Cards */}
+        <div className="lg:col-span-9 space-y-6">
+          {/* Appearance Card */}
+          {showAppearance && (
+            <div className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-[#181528] border border-[#E9E5F5] dark:border-violet-400/18 violet-card-shadow space-y-5">
+              <div className="flex items-center gap-2.5 border-b border-[#E9E5F5] dark:border-violet-400/15 pb-4">
+                <div className="w-9 h-9 rounded-xl bg-[#F3E8FF] dark:bg-[#241F3D] text-[#7C3AED] dark:text-[#C4B5FD] flex items-center justify-center">
+                  <Palette className="w-4 h-4" />
+                </div>
+                <div>
+                  <h2 className="text-sm font-bold text-[#1F2937] dark:text-white">
+                    Appearance
+                  </h2>
+                  <p className="text-xs text-[#6B7280] dark:text-[#A19EB8]">
+                    Choose your preferred theme
+                  </p>
+                </div>
+              </div>
+
+              {/* Theme Selector (Light / Dark / System) */}
+              <div>
+                <p className="text-xs font-semibold text-[#1F2937] dark:text-[#F8F7FF] mb-3">
+                  Theme Mode
+                </p>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  {themeOptions.map((opt) => {
+                    const Icon = opt.icon
+                    const isSelected = themePreference === opt.id
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => {
+                          setTheme(opt.id)
+                          toast.success(`Theme set to ${opt.label}`)
+                        }}
+                        aria-pressed={isSelected}
+                        className={`p-4 rounded-2xl border text-left transition-all cursor-pointer flex flex-col items-center justify-center gap-1.5 ${
+                          isSelected
+                            ? 'bg-[#F3E8FF] dark:bg-[#8B5CF6]/20 border-[#7C3AED] dark:border-[#8B5CF6] text-[#7C3AED] dark:text-[#C4B5FD] ring-2 ring-[#7C3AED]/20 shadow-sm'
+                            : 'bg-[#F8F7FF] dark:bg-[#131122] border-[#E9E5F5] dark:border-violet-400/18 text-[#1F2937] dark:text-[#F8F7FF] hover:border-[#7C3AED]/40'
+                        }`}
+                      >
+                        <Icon className="w-5 h-5" />
+                        <span className="text-xs font-bold">{opt.label}</span>
+                        <span className="text-[11px] text-[#6B7280] dark:text-[#A19EB8]">
+                          {opt.desc}
+                        </span>
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
             </div>
-            <div>
-              <h2 className="text-sm font-bold text-[#0B2545] dark:text-white">
-                Account & Authentication
-              </h2>
-              <p className="text-xs text-[#50657B] dark:text-[#8DA9C4]">
-                Current login provider and email associated with AppliBot
+          )}
+
+          {/* Account & Authentication Card */}
+          {showGeneral && (
+            <div className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-[#181528] border border-[#E9E5F5] dark:border-violet-400/18 violet-card-shadow space-y-5">
+              <div className="flex items-center justify-between gap-3 border-b border-[#E9E5F5] dark:border-violet-400/15 pb-4">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-9 h-9 rounded-xl bg-[#F3E8FF] dark:bg-[#241F3D] text-[#7C3AED] dark:text-[#C4B5FD] flex items-center justify-center">
+                    <User className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <h2 className="text-sm font-bold text-[#1F2937] dark:text-white">
+                      Account &amp; Authentication
+                    </h2>
+                    <p className="text-xs text-[#6B7280] dark:text-[#A19EB8]">
+                      Current login provider and email associated with AppliBot
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#F8F7FF] dark:bg-[#131122] border border-[#E9E5F5] dark:border-violet-400/20 text-[11px] font-semibold text-[#7C3AED] dark:text-[#C4B5FD]">
+                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-500" />
+                  <span>Active Session</span>
+                </div>
+              </div>
+
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-xl bg-[#F8F7FF] dark:bg-[#131122] border border-[#E9E5F5] dark:border-violet-400/18">
+                <div className="flex items-center gap-3.5 min-w-0">
+                  {userAvatar ? (
+                    <img
+                      src={userAvatar}
+                      alt={displayName}
+                      className="w-12 h-12 rounded-full object-cover border border-[#E9E5F5] dark:border-violet-400/30 shrink-0"
+                    />
+                  ) : (
+                    <div className="w-12 h-12 rounded-full bg-gradient-to-br from-[#7C3AED] to-[#A855F7] text-white flex items-center justify-center font-bold text-base shrink-0 shadow-sm">
+                      {displayName.charAt(0).toUpperCase()}
+                    </div>
+                  )}
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <span className="font-bold text-sm text-[#1F2937] dark:text-white truncate">
+                        {displayName}
+                      </span>
+                      {isGoogleAccount && (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#F3E8FF] text-[#7C3AED] dark:bg-[#8B5CF6]/20 dark:text-[#C4B5FD]">
+                          <GoogleIcon className="w-3 h-3" />
+                          Google
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-1.5 text-xs text-[#6B7280] dark:text-[#A19EB8] mt-0.5 truncate">
+                      <Mail className="w-3 h-3 shrink-0" />
+                      <span className="truncate">{userEmail}</span>
+                    </div>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleChangeGoogleAccount}
+                  disabled={isChangingGoogle}
+                  className="px-4 py-2.5 rounded-xl bg-white hover:bg-[#F3E8FF]/60 dark:bg-[#1E1A33] dark:hover:bg-[#241F3D] border border-[#E9E5F5] dark:border-violet-400/25 text-xs font-semibold text-[#1F2937] dark:text-[#F8F7FF] flex items-center justify-center gap-2 transition-all cursor-pointer shadow-2xs shrink-0"
+                >
+                  <GoogleIcon className="w-4 h-4" />
+                  <span>{isChangingGoogle ? 'Opening Google...' : 'Change Login Google Account'}</span>
+                </button>
+              </div>
+
+              <p className="text-xs text-[#6B7280] dark:text-[#A19EB8] leading-relaxed">
+                Need to sign in with a different Gmail? Clicking <strong>Change Login Google Account</strong> will open Google&apos;s account selector so you can choose or switch your Google account.
               </p>
             </div>
-          </div>
+          )}
 
-          <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#EEF2F7] dark:bg-[#081D37] border border-[#8DA9C4]/30 text-[11px] font-medium text-[#1D4ED8] dark:text-[#60A5FA]">
-            <ShieldCheck className="w-3.5 h-3.5 text-emerald-500" />
-            <span>Active Session</span>
-          </div>
-        </div>
+          {/* Session & Security Section */}
+          {showSecurity && (
+            <>
+              <div className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-[#181528] border border-[#E9E5F5] dark:border-violet-400/18 violet-card-shadow space-y-4">
+                <div className="flex items-center gap-2.5 border-b border-[#E9E5F5] dark:border-violet-400/15 pb-4">
+                  <div className="w-9 h-9 rounded-xl bg-[#F3E8FF] dark:bg-[#241F3D] text-[#7C3AED] dark:text-[#C4B5FD] flex items-center justify-center">
+                    <Clock className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <h2 className="text-sm font-bold text-[#1F2937] dark:text-white">
+                      Session Management
+                    </h2>
+                    <p className="text-xs text-[#6B7280] dark:text-[#A19EB8]">
+                      Sign out from this device to end your active workspace session
+                    </p>
+                  </div>
+                </div>
 
-        {/* User Card Details */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-xl bg-[#F7F9FC] dark:bg-[#081D37] border border-[#8DA9C4]/30 dark:border-[#8DA9C4]/20">
-          <div className="flex items-center gap-3.5 min-w-0">
-            {userAvatar ? (
-              <img
-                src={userAvatar}
-                alt={displayName}
-                className="w-12 h-12 rounded-xl object-cover border border-[#8DA9C4]/40 shrink-0"
-              />
-            ) : (
-              <div className="w-12 h-12 rounded-xl bg-[#1D4ED8] text-white flex items-center justify-center font-bold text-base shrink-0 shadow-sm">
-                {displayName.charAt(0).toUpperCase()}
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-xl bg-[#F8F7FF] dark:bg-[#131122] border border-[#E9E5F5] dark:border-violet-400/18">
+                  <div>
+                    <p className="text-xs font-semibold text-[#1F2937] dark:text-white">
+                      Active Browser Session
+                    </p>
+                    <p className="text-[11px] text-[#6B7280] dark:text-[#A19EB8] mt-0.5">
+                      Securely sign out of your account on this browser.
+                    </p>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={handleSignOut}
+                    disabled={isLoggingOut}
+                    className="px-4 py-2.5 rounded-xl bg-white hover:bg-rose-50 dark:bg-[#1E1A33] dark:hover:bg-rose-950/50 border border-[#E9E5F5] dark:border-violet-400/20 hover:border-rose-400 text-xs font-semibold text-[#6B7280] hover:text-rose-600 dark:text-[#A19EB8] dark:hover:text-rose-400 flex items-center justify-center gap-2 transition-all cursor-pointer shadow-2xs shrink-0"
+                  >
+                    <LogOut className="w-4 h-4" />
+                    <span>{isLoggingOut ? 'Signing Out...' : 'Sign Out / Logout'}</span>
+                  </button>
+                </div>
               </div>
-            )}
-            <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <span className="font-bold text-sm text-[#0B2545] dark:text-white truncate">
-                  {displayName}
-                </span>
-                {isGoogleAccount && (
-                  <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300">
-                    <GoogleIcon className="w-3 h-3" />
-                    Google
-                  </span>
-                )}
+
+              {/* Danger Zone */}
+              <div className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-[#181528] border border-rose-200 dark:border-rose-500/30 violet-card-shadow space-y-4">
+                <div className="flex items-center gap-2.5 border-b border-rose-100 dark:border-rose-500/20 pb-4">
+                  <div className="w-9 h-9 rounded-xl bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-500/30 flex items-center justify-center">
+                    <Trash2 className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <h2 className="text-sm font-bold text-rose-600 dark:text-rose-400">
+                      Delete Account
+                    </h2>
+                    <p className="text-xs text-[#6B7280] dark:text-[#A19EB8]">
+                      Permanent account termination and data purge
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-xl bg-rose-50/60 dark:bg-rose-950/20 border border-rose-200/80 dark:border-rose-500/25">
+                  <div className="space-y-1">
+                    <p className="text-xs font-bold text-rose-900 dark:text-rose-200">
+                      Delete Account
+                    </p>
+                    <p className="text-xs text-rose-700 dark:text-rose-300/90 leading-relaxed max-w-xl">
+                      Permanently erase your candidate profile, uploaded resumes, job applications, and login credentials. For security, deletion requires confirming your Gmail address and entering a 6-digit verification code sent to that Gmail.
+                    </p>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => setIsDeleteModalOpen(true)}
+                    className="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold flex items-center justify-center gap-2 transition-all cursor-pointer shadow-md shadow-rose-600/20 shrink-0"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                    <span>Delete</span>
+                  </button>
+                </div>
               </div>
-              <div className="flex items-center gap-1.5 text-xs text-[#50657B] dark:text-[#8DA9C4] mt-0.5 truncate">
-                <Mail className="w-3 h-3 shrink-0" />
-                <span className="truncate">{userEmail}</span>
-              </div>
-            </div>
-          </div>
-
-          {/* Action: Change Login Google Account */}
-          <button
-            type="button"
-            onClick={handleChangeGoogleAccount}
-            disabled={isChangingGoogle}
-            className="px-4 py-2.5 rounded-xl bg-white hover:bg-[#EEF2F7] dark:bg-[#13315C] dark:hover:bg-[#1D4ED8]/20 border border-[#8DA9C4]/40 dark:border-[#8DA9C4]/30 text-xs font-semibold text-[#0B2545] dark:text-[#F7F9FC] flex items-center justify-center gap-2 transition-all cursor-pointer shadow-sm shrink-0"
-          >
-            <GoogleIcon className="w-4 h-4" />
-            <span>{isChangingGoogle ? 'Opening Google...' : 'Change Login Google Account'}</span>
-          </button>
-        </div>
-
-        <p className="text-xs text-[#50657B] dark:text-[#8DA9C4] leading-relaxed">
-          Need to sign in with a different Gmail? Clicking <strong>Change Login Google Account</strong> will open Google&apos;s account selector so you can choose or switch your Google account.
-        </p>
-      </div>
-
-      {/* 3. Session & Logout Section */}
-      <div className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-[#13315C] border border-[#8DA9C4]/30 dark:border-[#8DA9C4]/20 shadow-sm space-y-4">
-        <div className="flex items-center gap-2.5 border-b border-[#8DA9C4]/20 pb-4">
-          <div className="w-9 h-9 rounded-xl bg-[#EEF2F7] dark:bg-[#081D37] text-[#0B2545] dark:text-[#F7F9FC] flex items-center justify-center font-bold">
-            <Clock className="w-4 h-4" />
-          </div>
-          <div>
-            <h2 className="text-sm font-bold text-[#0B2545] dark:text-white">
-              Session Management
-            </h2>
-            <p className="text-xs text-[#50657B] dark:text-[#8DA9C4]">
-              Sign out from this device to end your active workspace session
-            </p>
-          </div>
-        </div>
-
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-xl bg-[#F7F9FC] dark:bg-[#081D37] border border-[#8DA9C4]/30 dark:border-[#8DA9C4]/20">
-          <div>
-            <p className="text-xs font-semibold text-[#0B2545] dark:text-white">
-              Active Browser Session
-            </p>
-            <p className="text-[11px] text-[#50657B] dark:text-[#8DA9C4] mt-0.5">
-              Securely sign out of your account on this browser.
-            </p>
-          </div>
-
-          <button
-            type="button"
-            onClick={handleSignOut}
-            disabled={isLoggingOut}
-            className="px-4 py-2.5 rounded-xl bg-[#EEF2F7] hover:bg-rose-50 dark:bg-[#13315C] dark:hover:bg-rose-950/50 border border-[#8DA9C4]/40 dark:border-[#8DA9C4]/30 hover:border-rose-400 text-xs font-semibold text-[#50657B] hover:text-rose-600 dark:text-[#8DA9C4] dark:hover:text-rose-400 flex items-center justify-center gap-2 transition-all cursor-pointer shadow-sm shrink-0"
-          >
-            <LogOut className="w-4 h-4" />
-            <span>{isLoggingOut ? 'Signing Out...' : 'Sign Out / Logout'}</span>
-          </button>
+            </>
+          )}
         </div>
       </div>
 
-      {/* 4. Danger Zone: Delete Account */}
-      <div className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-[#13315C] border border-rose-200 dark:border-rose-900/50 shadow-sm space-y-4">
-        <div className="flex items-center gap-2.5 border-b border-rose-100 dark:border-rose-900/40 pb-4">
-          <div className="w-9 h-9 rounded-xl bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-900/60 flex items-center justify-center font-bold">
-            <Trash2 className="w-4 h-4" />
-          </div>
-          <div>
-            <h2 className="text-sm font-bold text-rose-600 dark:text-rose-400">
-              Delete Account
-            </h2>
-            <p className="text-xs text-[#50657B] dark:text-[#8DA9C4]">
-              Permanent account termination and data purge
-            </p>
-          </div>
-        </div>
-
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-xl bg-rose-50/50 dark:bg-rose-950/20 border border-rose-200/80 dark:border-rose-900/40">
-          <div className="space-y-1">
-            <p className="text-xs font-bold text-rose-900 dark:text-rose-200">
-              Delete Account
-            </p>
-            <p className="text-xs text-rose-700 dark:text-rose-300/90 leading-relaxed max-w-xl">
-              Permanently erase your candidate profile, uploaded resumes, job applications, and login credentials. For security, deletion requires confirming your Gmail address and entering a 6-digit verification code sent to that Gmail.
-            </p>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => setIsDeleteModalOpen(true)}
-            className="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold flex items-center justify-center gap-2 transition-all cursor-pointer shadow-md shadow-rose-600/20 shrink-0"
-          >
-            <Trash2 className="w-4 h-4" />
-            <span>Delete</span>
-          </button>
-        </div>
-      </div>
-
-      {/* 5. Delete Account Confirmation Modal */}
       <DeleteAccountModal
         isOpen={isDeleteModalOpen}
         onClose={() => setIsDeleteModalOpen(false)}
