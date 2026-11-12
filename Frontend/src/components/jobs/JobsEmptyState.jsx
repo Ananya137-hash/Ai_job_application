@@ -1,4 +1,3 @@
-import React from 'react'
 import { SearchX, FilterX, RefreshCw } from 'lucide-react'
 
 export default function JobsEmptyState({
@@ -8,21 +7,22 @@ export default function JobsEmptyState({
   onSyncJobs,
 }) {
   return (
-    <div className="w-full bg-slate-900/60 border border-slate-800/80 rounded-3xl p-8 sm:p-12 text-center flex flex-col items-center justify-center">
-      <div className="w-16 h-16 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 flex items-center justify-center mb-4 shadow-inner">
+    <div className="w-full bg-white dark:bg-[#181528] border border-[#E9E5F5] dark:border-violet-400/18 rounded-3xl p-8 sm:p-12 text-center flex flex-col items-center justify-center violet-card-shadow">
+      <div className="w-16 h-16 rounded-2xl bg-[#F3E8FF] dark:bg-[#241F3D] border border-[#E9E5F5] dark:border-violet-400/20 text-[#7C3AED] dark:text-[#C4B5FD] flex items-center justify-center mb-4">
         <SearchX className="w-8 h-8" />
       </div>
 
-      <h3 className="text-lg font-semibold text-slate-100 mb-2">{title}</h3>
-      <p className="text-sm text-slate-400 max-w-md leading-relaxed mb-6">
+      <h3 className="text-lg font-bold text-[#1F2937] dark:text-white mb-2">{title}</h3>
+      <p className="text-sm text-[#6B7280] dark:text-[#A19EB8] max-w-md leading-relaxed mb-6">
         {description}
       </p>
 
       <div className="flex items-center gap-3 flex-wrap justify-center">
         {onResetFilters && (
           <button
+            type="button"
             onClick={onResetFilters}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs sm:text-sm font-medium transition-colors cursor-pointer"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#F8F7FF] hover:bg-[#F3E8FF] dark:bg-[#241F3D] dark:hover:bg-[#2D274D] text-[#7C3AED] dark:text-[#C4B5FD] border border-[#E9E5F5] dark:border-violet-400/25 text-xs sm:text-sm font-semibold transition-colors cursor-pointer"
           >
             <FilterX className="w-4 h-4" />
             <span>Reset Platform Filters</span>
@@ -31,8 +31,9 @@ export default function JobsEmptyState({
 
         {onSyncJobs && (
           <button
+            type="button"
             onClick={onSyncJobs}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm font-medium transition-colors cursor-pointer"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#7C3AED] to-[#A855F7] hover:from-[#6D28D9] hover:to-[#9333EA] text-white text-xs sm:text-sm font-semibold shadow-md shadow-violet-600/20 transition-all cursor-pointer"
           >
             <RefreshCw className="w-4 h-4" />
             <span>Sync Fresh Jobs</span>

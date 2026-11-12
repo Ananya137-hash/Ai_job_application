@@ -1,7 +1,20 @@
-import React, { useState } from 'react'
+import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
-import { User, Mail, Lock, Eye, EyeOff, Sparkles, ArrowRight, AlertCircle, CheckCircle2, ShieldCheck, Check } from 'lucide-react'
+import {
+  User,
+  Mail,
+  Lock,
+  Eye,
+  EyeOff,
+  Sparkles,
+  ArrowRight,
+  AlertCircle,
+  CheckCircle2,
+  ShieldCheck,
+  Check,
+} from 'lucide-react'
+import ThemeToggle from '../components/ui/ThemeToggle'
 
 export default function SignUp() {
   const { signUpWithEmail, signInWithGoogle } = useAuth()
@@ -17,7 +30,6 @@ export default function SignUp() {
   const [errorMessage, setErrorMessage] = useState('')
   const [successNotice, setSuccessNotice] = useState('')
 
-  // Password strength calculation
   const calculateStrength = (pass) => {
     let score = 0
     if (pass.length >= 6) score += 1
@@ -29,7 +41,13 @@ export default function SignUp() {
 
   const strength = calculateStrength(password)
   const strengthLabels = ['Too weak', 'Weak', 'Good', 'Strong', 'Very Strong']
-  const strengthColors = ['bg-slate-700', 'bg-rose-500', 'bg-amber-500', 'bg-indigo-500', 'bg-emerald-500']
+  const strengthColors = [
+    'bg-[#E9E5F5] dark:bg-[#241F3D]',
+    'bg-rose-500',
+    'bg-amber-500',
+    'bg-[#7C3AED]',
+    'bg-emerald-500',
+  ]
 
   const handleEmailSignUp = async (e) => {
     e.preventDefault()
@@ -60,7 +78,6 @@ export default function SignUp() {
       setIsLoading(true)
       const data = await signUpWithEmail(email, password, fullName)
 
-      // In Supabase, if email confirmation is enabled, session will be null
       if (data.session) {
         navigate('/dashboard', { replace: true })
       } else {
@@ -95,54 +112,53 @@ export default function SignUp() {
   }
 
   return (
-    <div className="min-h-screen w-full bg-slate-950 text-slate-100 flex items-center justify-center p-4 sm:p-6 lg:p-8 relative overflow-hidden selection:bg-indigo-500/30 selection:text-indigo-200">
-      {/* Background ambient lighting */}
-      <div className="absolute top-[-10%] right-[-10%] w-[500px] h-[500px] bg-indigo-600/15 rounded-full blur-[130px] pointer-events-none" />
-      <div className="absolute bottom-[-10%] left-[-10%] w-[500px] h-[500px] bg-violet-600/15 rounded-full blur-[140px] pointer-events-none" />
+    <div className="min-h-screen w-full bg-[#F8F7FF] dark:bg-[#0F0D1A] text-[#1F2937] dark:text-[#F8F7FF] flex items-center justify-center p-4 sm:p-6 lg:p-8 relative overflow-hidden selection:bg-[#7C3AED]/20 selection:text-[#7C3AED] transition-colors duration-200">
+      {/* Top Floating Theme Switcher */}
+      <div className="absolute top-5 right-5 z-20">
+        <ThemeToggle />
+      </div>
 
-      {/* Decorative Grid overlay */}
-      <div className="absolute inset-0 bg-[linear-gradient(to_right,#1e293b0f_1px,transparent_1px),linear-gradient(to_bottom,#1e293b0f_1px,transparent_1px)] bg-[size:4rem_4rem] [mask-image:radial-gradient(ellipse_60%_50%_at_50%_50%,#000_70%,transparent_100%)] pointer-events-none" />
+      {/* Soft Lavender Ambient Lighting */}
+      <div className="fixed top-[-10%] left-1/4 w-[520px] h-[300px] bg-[#7C3AED]/[0.08] dark:bg-[#8B5CF6]/[0.15] rounded-full blur-[130px] pointer-events-none" />
+      <div className="fixed bottom-[-10%] right-1/4 w-[420px] h-[300px] bg-[#EC4899]/[0.06] dark:bg-[#A855F7]/[0.1] rounded-full blur-[130px] pointer-events-none" />
 
       <div className="w-full max-w-5xl grid grid-cols-1 lg:grid-cols-12 gap-8 items-center relative z-10">
-
         {/* Left Column: Sign Up Form Card */}
         <div className="lg:col-span-7 flex justify-center order-2 lg:order-1">
-          <div className="w-full max-w-md p-6 sm:p-8 rounded-3xl bg-slate-900/80 border border-slate-800/90 backdrop-blur-2xl shadow-2xl relative">
-            <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-indigo-500/60 to-transparent" />
-
+          <div className="w-full max-w-md p-6 sm:p-8 rounded-3xl bg-white dark:bg-[#181528] border border-[#E9E5F5] dark:border-violet-400/20 shadow-xl shadow-violet-900/10 dark:shadow-black/50 relative">
             {/* Mobile Header */}
             <div className="lg:hidden flex items-center justify-between mb-6">
               <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-indigo-600 to-violet-500 flex items-center justify-center text-white font-bold shadow-lg shadow-indigo-600/30">
+                <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-[#7C3AED] to-[#A855F7] flex items-center justify-center text-white font-bold shadow-md shadow-violet-600/25">
                   <Sparkles className="w-4 h-4" />
                 </div>
-                <span className="font-bold text-white text-base">AppliBot AI</span>
+                <span className="font-bold text-[#1F2937] dark:text-white text-base">AppliBot</span>
               </div>
             </div>
 
             {/* Title & Subtitle */}
             <div className="mb-6">
-              <Link to="/" className="inline-flex items-center gap-1.5 text-xs text-slate-400 hover:text-indigo-300 mb-3 transition-colors">
-                ← Back to Portal Overview
+              <Link to="/" className="inline-flex items-center gap-1.5 text-xs text-[#6B7280] dark:text-[#A19EB8] hover:text-[#7C3AED] dark:hover:text-[#C4B5FD] mb-3 transition-colors">
+                ← Back to Overview
               </Link>
-              <h2 className="text-2xl font-bold tracking-tight text-white">Create your account</h2>
-              <p className="text-xs sm:text-sm text-slate-400 mt-1">
-                Start automating your job hunt with AI in less than 2 minutes.
+              <h1 className="text-2xl font-bold tracking-tight text-[#1F2937] dark:text-white">Create an account</h1>
+              <p className="text-xs sm:text-sm text-[#6B7280] dark:text-[#A19EB8] mt-1">
+                Start discovering and tracking matching jobs today.
               </p>
             </div>
 
             {/* Error Notification Banner */}
             {errorMessage && (
-              <div className="mb-5 p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/20 flex items-start gap-3 text-rose-300 text-xs sm:text-sm animate-shake">
-                <AlertCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+              <div role="alert" className="mb-5 p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/25 flex items-start gap-3 text-rose-600 dark:text-rose-300 text-xs sm:text-sm">
+                <AlertCircle className="w-4 h-4 text-rose-500 shrink-0 mt-0.5" />
                 <div className="leading-snug">{errorMessage}</div>
               </div>
             )}
 
             {/* Success Notice */}
             {successNotice && (
-              <div className="mb-5 p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-start gap-3 text-emerald-300 text-xs sm:text-sm">
-                <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+              <div className="mb-5 p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/25 flex items-start gap-3 text-emerald-600 dark:text-emerald-300 text-xs sm:text-sm">
+                <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
                 <div className="leading-snug">{successNotice}</div>
               </div>
             )}
@@ -152,12 +168,12 @@ export default function SignUp() {
               type="button"
               onClick={handleGoogleSignUp}
               disabled={isGoogleLoading || isLoading}
-              className="w-full py-2.5 px-4 rounded-xl bg-slate-800/90 hover:bg-slate-800 border border-slate-700/80 hover:border-slate-600 text-slate-200 text-sm font-medium transition-all duration-200 flex items-center justify-center gap-3 cursor-pointer shadow-sm hover:shadow-md hover:shadow-slate-900/50 disabled:opacity-50 disabled:cursor-not-allowed group"
+              className="w-full py-2.5 px-4 rounded-xl bg-[#F8F7FF] hover:bg-[#F3E8FF]/70 dark:bg-[#131122] dark:hover:bg-[#241F3D] border border-[#E9E5F5] dark:border-violet-400/25 text-[#1F2937] dark:text-[#F8F7FF] text-sm font-medium transition-all duration-200 flex items-center justify-center gap-3 cursor-pointer shadow-xs disabled:opacity-50 disabled:cursor-not-allowed group"
             >
               {isGoogleLoading ? (
-                <div className="w-4 h-4 border-2 border-indigo-400 border-t-transparent rounded-full animate-spin" />
+                <div className="w-4 h-4 border-2 border-[#7C3AED] border-t-transparent rounded-full animate-spin" />
               ) : (
-                <svg className="w-4 h-4 shrink-0 transition-transform group-hover:scale-105" viewBox="0 0 24 24">
+                <svg className="w-4 h-4 shrink-0 transition-transform group-hover:scale-105" viewBox="0 0 24 24" aria-hidden="true">
                   <path
                     fill="#4285F4"
                     d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.66-5.17 3.66-9.17z"
@@ -180,114 +196,118 @@ export default function SignUp() {
             </button>
 
             {/* Separator */}
-            <div className="relative my-5 text-center">
+            <div className="relative my-6 text-center">
               <div className="absolute inset-0 flex items-center">
-                <div className="w-full border-t border-slate-800" />
+                <div className="w-full border-t border-[#E9E5F5] dark:border-violet-400/18" />
               </div>
-              <span className="relative px-3 bg-slate-900 text-xs uppercase tracking-wider text-slate-500 font-medium">
-                Or continue with email
+              <span className="relative px-3 bg-white dark:bg-[#181528] text-xs uppercase tracking-wider text-[#6B7280] dark:text-[#A19EB8] font-medium">
+                Or sign up with email
               </span>
             </div>
 
             {/* Form */}
-            <form onSubmit={handleEmailSignUp} className="space-y-3.5">
+            <form onSubmit={handleEmailSignUp} className="space-y-4">
               <div>
-                <label className="block text-xs font-medium text-slate-300 mb-1">
+                <label htmlFor="signup-name" className="block text-xs font-medium text-[#1F2937] dark:text-[#F8F7FF] mb-1.5">
                   Full Name
                 </label>
                 <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-500">
+                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-[#9CA3AF] dark:text-[#A19EB8]">
                     <User className="w-4 h-4" />
                   </div>
                   <input
+                    id="signup-name"
                     type="text"
+                    autoComplete="name"
                     required
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
-                    placeholder="Jane Doe"
-                    className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-slate-950/60 border border-slate-800 text-white placeholder-slate-500 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500/60 transition-all duration-200"
+                    placeholder="Alex Morgan"
+                    className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-[#F8F7FF] dark:bg-[#131122] border border-[#E9E5F5] dark:border-violet-400/25 text-[#1F2937] dark:text-white placeholder-[#9CA3AF] dark:placeholder-[#6B6785] text-sm focus:outline-none focus:ring-2 focus:ring-[#7C3AED]/30 focus:border-[#7C3AED] transition-all duration-200"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-slate-300 mb-1">
+                <label htmlFor="signup-email" className="block text-xs font-medium text-[#1F2937] dark:text-[#F8F7FF] mb-1.5">
                   Email Address
                 </label>
                 <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-500">
+                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-[#9CA3AF] dark:text-[#A19EB8]">
                     <Mail className="w-4 h-4" />
                   </div>
                   <input
+                    id="signup-email"
                     type="email"
+                    autoComplete="email"
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="jane@example.com"
-                    className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-slate-950/60 border border-slate-800 text-white placeholder-slate-500 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500/60 transition-all duration-200"
+                    placeholder="name@company.com"
+                    className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-[#F8F7FF] dark:bg-[#131122] border border-[#E9E5F5] dark:border-violet-400/25 text-[#1F2937] dark:text-white placeholder-[#9CA3AF] dark:placeholder-[#6B6785] text-sm focus:outline-none focus:ring-2 focus:ring-[#7C3AED]/30 focus:border-[#7C3AED] transition-all duration-200"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-slate-300 mb-1">
+                <label htmlFor="signup-password" className="block text-xs font-medium text-[#1F2937] dark:text-[#F8F7FF] mb-1.5">
                   Password
                 </label>
                 <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-500">
+                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-[#9CA3AF] dark:text-[#A19EB8]">
                     <Lock className="w-4 h-4" />
                   </div>
                   <input
+                    id="signup-password"
                     type={showPassword ? 'text' : 'password'}
+                    autoComplete="new-password"
                     required
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Create a strong password (min 6 chars)"
-                    className="w-full pl-9 pr-10 py-2.5 rounded-xl bg-slate-950/60 border border-slate-800 text-white placeholder-slate-500 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500/60 transition-all duration-200"
+                    placeholder="Create a strong password"
+                    className="w-full pl-9 pr-10 py-2.5 rounded-xl bg-[#F8F7FF] dark:bg-[#131122] border border-[#E9E5F5] dark:border-violet-400/25 text-[#1F2937] dark:text-white placeholder-[#9CA3AF] dark:placeholder-[#6B6785] text-sm focus:outline-none focus:ring-2 focus:ring-[#7C3AED]/30 focus:border-[#7C3AED] transition-all duration-200"
                   />
                   <button
                     type="button"
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
                     onClick={() => setShowPassword(!showPassword)}
-                    className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-500 hover:text-slate-300 focus:outline-none cursor-pointer"
+                    className="absolute inset-y-0 right-0 pr-3 flex items-center text-[#9CA3AF] hover:text-[#1F2937] dark:hover:text-white focus:outline-none cursor-pointer"
                   >
                     {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
                 </div>
 
-                {/* Password strength indicator */}
+                {/* Password Strength Indicator */}
                 {password.length > 0 && (
-                  <div className="mt-2 space-y-1.5">
-                    <div className="flex gap-1 h-1.5 w-full">
+                  <div className="mt-2 space-y-1">
+                    <div className="flex gap-1 h-1">
                       {[1, 2, 3, 4].map((step) => (
                         <div
                           key={step}
-                          className={`flex-1 rounded-full transition-all duration-300 ${strength >= step ? strengthColors[strength] : 'bg-slate-800'
-                            }`}
+                          className={`flex-1 rounded-full transition-all duration-300 ${
+                            strength >= step ? strengthColors[strength] : 'bg-[#E9E5F5] dark:bg-[#241F3D]'
+                          }`}
                         />
                       ))}
                     </div>
-                    <div className="flex justify-between items-center text-[11px] text-slate-400">
-                      <span>Strength: {strengthLabels[strength]}</span>
-                      <span className="text-slate-500">Min 6 characters</span>
-                    </div>
+                    <p className="text-[10px] text-[#6B7280] dark:text-[#A19EB8]">
+                      Strength: <span className="font-medium text-[#1F2937] dark:text-white">{strengthLabels[strength]}</span>
+                    </p>
                   </div>
                 )}
               </div>
 
-              {/* Terms agreement */}
-              <div className="pt-1">
-                <label className="flex items-start gap-2.5 cursor-pointer select-none text-xs text-slate-400">
-                  <input
-                    type="checkbox"
-                    checked={agreeTerms}
-                    onChange={(e) => setAgreeTerms(e.target.checked)}
-                    className="w-4 h-4 mt-0.5 rounded border-slate-700 bg-slate-950 text-indigo-600 focus:ring-indigo-500/40 focus:ring-offset-0 transition-colors"
-                  />
-                  <span>
-                    I agree to the{' '}
-                    <span className="text-indigo-400 hover:underline">Terms of Service</span> and{' '}
-                    <span className="text-indigo-400 hover:underline">Privacy Policy</span>.
-                  </span>
+              <div className="flex items-center gap-2 pt-1">
+                <input
+                  type="checkbox"
+                  id="agreeTerms"
+                  checked={agreeTerms}
+                  onChange={(e) => setAgreeTerms(e.target.checked)}
+                  className="w-4 h-4 rounded border-[#E9E5F5] text-[#7C3AED] focus:ring-[#7C3AED]/40 transition-colors"
+                />
+                <label htmlFor="agreeTerms" className="text-xs text-[#6B7280] dark:text-[#A19EB8] cursor-pointer">
+                  I agree to the <span className="text-[#7C3AED] dark:text-[#A78BFA] font-medium">Terms of Service</span> and{' '}
+                  <span className="text-[#7C3AED] dark:text-[#A78BFA] font-medium">Privacy Policy</span>.
                 </label>
               </div>
 
@@ -295,13 +315,13 @@ export default function SignUp() {
               <button
                 type="submit"
                 disabled={isLoading || isGoogleLoading}
-                className="w-full mt-2 py-2.5 px-4 rounded-xl bg-gradient-to-r from-indigo-600 via-indigo-500 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white text-sm font-semibold transition-all duration-200 flex items-center justify-center gap-2 shadow-lg shadow-indigo-600/30 hover:shadow-indigo-600/40 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed group"
+                className="w-full mt-2 py-2.5 px-4 rounded-xl bg-gradient-to-r from-[#7C3AED] to-[#A855F7] hover:from-[#6D28D9] hover:to-[#9333EA] text-white text-sm font-semibold transition-all duration-200 flex items-center justify-center gap-2 shadow-md shadow-violet-600/25 hover:shadow-lg hover:shadow-violet-600/35 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed group"
               >
                 {isLoading ? (
                   <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
                 ) : (
                   <>
-                    <span>Create Free Account</span>
+                    <span>Create Your Free Account</span>
                     <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
                   </>
                 )}
@@ -309,11 +329,11 @@ export default function SignUp() {
             </form>
 
             {/* Footer switcher */}
-            <p className="text-center text-xs text-slate-400 mt-5">
+            <p className="text-center text-xs text-[#6B7280] dark:text-[#A19EB8] mt-6">
               Already have an account?{' '}
               <Link
                 to="/signin"
-                className="font-medium text-indigo-400 hover:text-indigo-300 underline underline-offset-4 transition-colors"
+                className="font-semibold text-[#7C3AED] dark:text-[#A78BFA] hover:underline underline-offset-4 transition-colors"
               >
                 Sign in
               </Link>
@@ -321,61 +341,58 @@ export default function SignUp() {
           </div>
         </div>
 
-        {/* Right Column: Benefits Showcase (Visible on Large screens) */}
-        <div className="hidden lg:flex lg:col-span-5 flex-col justify-between p-8 rounded-3xl bg-gradient-to-b from-slate-900/60 to-slate-950/80 border border-slate-800/80 backdrop-blur-2xl shadow-2xl relative overflow-hidden order-1 lg:order-2">
-          <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-indigo-500/50 to-transparent" />
-
+        {/* Right Column: Benefits Showcase */}
+        <div className="hidden lg:flex lg:col-span-5 flex-col justify-between p-8 rounded-3xl bg-white dark:bg-[#181528] border border-[#E9E5F5] dark:border-violet-400/20 shadow-xl shadow-violet-900/10 dark:shadow-black/50 relative overflow-hidden order-1 lg:order-2">
           <div>
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-300 text-xs font-medium mb-6">
-              <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-              <span>Safe & Secure Automation</span>
+            <div className="flex items-center gap-2.5 mb-6 text-[#7C3AED] dark:text-[#A78BFA]">
+              <ShieldCheck className="w-5 h-5" />
+              <span className="font-bold text-sm">Safe &amp; Verified</span>
             </div>
 
-            <h3 className="text-2xl font-bold tracking-tight text-white mb-4">
-              Everything you need to scale your job applications.
-            </h3>
+            <h2 className="text-2xl font-bold tracking-tight text-[#1F2937] dark:text-white mb-4">
+              Everything you need to organize your job applications.
+            </h2>
 
-            <ul className="space-y-4 text-sm text-slate-300">
+            <ul className="space-y-4 text-sm text-[#6B7280] dark:text-[#A19EB8]">
               <li className="flex items-start gap-3">
-                <div className="w-5 h-5 rounded-full bg-indigo-500/20 text-indigo-400 flex items-center justify-center shrink-0 mt-0.5">
-                  <Check className="w-3 h-3 stroke-[3]" />
+                <div className="w-5 h-5 rounded-lg bg-[#F3E8FF] dark:bg-[#241F3D] text-[#7C3AED] dark:text-[#C4B5FD] flex items-center justify-center shrink-0 mt-0.5">
+                  <Check className="w-3.5 h-3.5 stroke-[3]" />
                 </div>
-                <span>Syncs with your LinkedIn, Indeed, and company portals.</span>
+                <span>Curated listings from Greenhouse, Indeed, Naukri, and Glassdoor.</span>
               </li>
               <li className="flex items-start gap-3">
-                <div className="w-5 h-5 rounded-full bg-indigo-500/20 text-indigo-400 flex items-center justify-center shrink-0 mt-0.5">
-                  <Check className="w-3 h-3 stroke-[3]" />
+                <div className="w-5 h-5 rounded-lg bg-[#F3E8FF] dark:bg-[#241F3D] text-[#7C3AED] dark:text-[#C4B5FD] flex items-center justify-center shrink-0 mt-0.5">
+                  <Check className="w-3.5 h-3.5 stroke-[3]" />
                 </div>
-                <span>Automated profile enrichment and resume parsing.</span>
+                <span>Automated resume parsing and candidate profile storage.</span>
               </li>
               <li className="flex items-start gap-3">
-                <div className="w-5 h-5 rounded-full bg-indigo-500/20 text-indigo-400 flex items-center justify-center shrink-0 mt-0.5">
-                  <Check className="w-3 h-3 stroke-[3]" />
+                <div className="w-5 h-5 rounded-lg bg-[#F3E8FF] dark:bg-[#241F3D] text-[#7C3AED] dark:text-[#C4B5FD] flex items-center justify-center shrink-0 mt-0.5">
+                  <Check className="w-3.5 h-3.5 stroke-[3]" />
                 </div>
                 <span>Row-level database security powered by Supabase.</span>
               </li>
               <li className="flex items-start gap-3">
-                <div className="w-5 h-5 rounded-full bg-indigo-500/20 text-indigo-400 flex items-center justify-center shrink-0 mt-0.5">
-                  <Check className="w-3 h-3 stroke-[3]" />
+                <div className="w-5 h-5 rounded-lg bg-[#F3E8FF] dark:bg-[#241F3D] text-[#7C3AED] dark:text-[#C4B5FD] flex items-center justify-center shrink-0 mt-0.5">
+                  <Check className="w-3.5 h-3.5 stroke-[3]" />
                 </div>
-                <span>Zero spam, total control over which applications get submitted.</span>
+                <span>Unified status tracking for all your job applications.</span>
               </li>
             </ul>
           </div>
 
-          <div className="mt-8 pt-6 border-t border-slate-800/60 flex items-center gap-3">
+          <div className="mt-8 pt-6 border-t border-[#E9E5F5] dark:border-violet-400/15 flex items-center gap-3">
             <div className="flex -space-x-2">
-              <div className="w-8 h-8 rounded-full bg-indigo-600 border-2 border-slate-900 flex items-center justify-center text-xs font-bold text-white">JD</div>
-              <div className="w-8 h-8 rounded-full bg-violet-600 border-2 border-slate-900 flex items-center justify-center text-xs font-bold text-white">SK</div>
-              <div className="w-8 h-8 rounded-full bg-cyan-600 border-2 border-slate-900 flex items-center justify-center text-xs font-bold text-white">AL</div>
+              <div className="w-8 h-8 rounded-full bg-[#7C3AED] border-2 border-white dark:border-[#181528] flex items-center justify-center text-xs font-bold text-white">AS</div>
+              <div className="w-8 h-8 rounded-full bg-[#A855F7] border-2 border-white dark:border-[#181528] flex items-center justify-center text-xs font-bold text-white">SK</div>
+              <div className="w-8 h-8 rounded-full bg-[#EC4899] border-2 border-white dark:border-[#181528] flex items-center justify-center text-xs font-bold text-white">AL</div>
             </div>
-            <div className="text-xs text-slate-400">
-              <p className="font-semibold text-slate-200">Join 10,000+ engineers & candidates</p>
-              <p>Average 3x interview callback rate</p>
+            <div className="text-xs text-[#6B7280] dark:text-[#A19EB8]">
+              <p className="font-semibold text-[#1F2937] dark:text-white">Built for modern candidates</p>
+              <p>Take charge of your career search</p>
             </div>
           </div>
         </div>
-
       </div>
     </div>
   )

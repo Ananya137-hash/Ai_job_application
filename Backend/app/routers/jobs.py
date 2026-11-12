@@ -96,7 +96,9 @@ async def search_jobs(
     )
 
     if result.get("error") and not result.get("jobs"):
-        raise HTTPException(status_code=502, detail=result["error"])
+        err_msg = str(result.get("error") or "Job search service is temporarily busy. Please retry after some time.")
+        status_code = 429 if "busy" in err_msg.lower() else 502
+        raise HTTPException(status_code=status_code, detail=err_msg)
 
     return {
         "status": "success",

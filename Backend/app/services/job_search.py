@@ -562,11 +562,16 @@ async def fetch_and_cache_jobs(
             api_data = resp.json()
     except httpx.HTTPStatusError as e:
         logger.error("RapidAPI HTTP error: %s — %s", e.response.status_code, e.response.text)
+        friendly_error = (
+            "Service is temporarily busy. Please retry after some time."
+            if e.response.status_code == 429
+            else "Job search service is temporarily unavailable. Please retry after some time."
+        )
         return {
             "jobs": [],
             "from_cache": False,
             "last_fetched_at": now.isoformat(),
-            "error": f"Job API error {e.response.status_code}: {e.response.text[:200]}",
+            "error": friendly_error,
         }
     except Exception as e:
         logger.error("RapidAPI call failed: %s", e)
@@ -574,7 +579,7 @@ async def fetch_and_cache_jobs(
             "jobs": [],
             "from_cache": False,
             "last_fetched_at": now.isoformat(),
-            "error": str(e),
+            "error": "Job search service is temporarily unavailable. Please retry after some time.",
         }
 
     # ── 4. Normalise results ──────────────────────────────────────────────────

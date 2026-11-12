@@ -3,6 +3,9 @@
 @import "shadcn/tailwind.css";
 @import "@fontsource-variable/inter";
 
+/* Bind Tailwind v4 dark: variant to .dark class so ThemeContext Light/Dark/System works independently of OS theme */
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -34,89 +37,144 @@
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
+
+  /* Soft Violet & Obsidian Violet Dedicated Tokens */
+  --color-violet-canvas: #F8F7FF;
+  --color-violet-obsidian: #0F0D1A;
+  --color-violet-surface-dark: #181528;
+  --color-violet-sidebar-dark: #131122;
+  --color-violet-primary: #7C3AED;
+  --color-violet-primary-dark: #8B5CF6;
+  --color-violet-secondary: #A855F7;
+  --color-violet-pink: #EC4899;
+  --color-violet-amber: #F59E0B;
 }
-
-
 
 @layer base {
   .theme {
-    --font-heading: var(--font-sans);
-    --font-sans: 'Inter Variable', sans-serif
+    --font-heading: 'Inter Variable', sans-serif;
+    --font-sans: 'Inter Variable', sans-serif;
   }
+
   :root {
-    --background: oklch(1 0 0);
-    --foreground: oklch(0.145 0 0);
-    --card: oklch(1 0 0);
-    --card-foreground: oklch(0.145 0 0);
-    --popover: oklch(1 0 0);
-    --popover-foreground: oklch(0.145 0 0);
-    --primary: oklch(0.205 0 0);
-    --primary-foreground: oklch(0.985 0 0);
-    --secondary: oklch(0.97 0 0);
-    --secondary-foreground: oklch(0.205 0 0);
-    --muted: oklch(0.97 0 0);
-    --muted-foreground: oklch(0.556 0 0);
-    --accent: oklch(0.97 0 0);
-    --accent-foreground: oklch(0.205 0 0);
-    --destructive: oklch(0.577 0.245 27.325);
-    --border: oklch(0.922 0 0);
-    --input: oklch(0.922 0 0);
-    --ring: oklch(0.708 0 0);
-    --chart-1: oklch(0.87 0 0);
-    --chart-2: oklch(0.556 0 0);
-    --chart-3: oklch(0.439 0 0);
-    --chart-4: oklch(0.371 0 0);
-    --chart-5: oklch(0.269 0 0);
-    --radius: 0.625rem;
-    --sidebar: oklch(0.985 0 0);
-    --sidebar-foreground: oklch(0.145 0 0);
-    --sidebar-primary: oklch(0.205 0 0);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.97 0 0);
-    --sidebar-accent-foreground: oklch(0.205 0 0);
-    --sidebar-border: oklch(0.922 0 0);
-    --sidebar-ring: oklch(0.708 0 0)
+    color-scheme: light dark;
+    --brand-accent-light: #7C3AED;
+    --brand-accent-dark: #8B5CF6;
+    --accent-ui: light-dark(var(--brand-accent-light), var(--brand-accent-dark));
+    accent-color: var(--accent-ui);
+
+    --color-scrollbar-track: light-dark(#F3F0FF, #131122);
+    --color-scrollbar-thumb: light-dark(#C4B5FD, #4C3F7A);
+    scrollbar-color: var(--color-scrollbar-thumb) var(--color-scrollbar-track);
+
+    --background: #F8F7FF;
+    --foreground: #1F2937;
+    --card: #FFFFFF;
+    --card-foreground: #1F2937;
+    --popover: #FFFFFF;
+    --popover-foreground: #1F2937;
+    --primary: #7C3AED;
+    --primary-foreground: #FFFFFF;
+    --secondary: #F3E8FF;
+    --secondary-foreground: #1F2937;
+    --muted: #F3F0FF;
+    --muted-foreground: #6B7280;
+    --accent: #F3E8FF;
+    --accent-foreground: #6D28D9;
+    --destructive: #EF4444;
+    --border: #E9E5F5;
+    --input: #E2DCF2;
+    --ring: #7C3AED;
+    --chart-1: #7C3AED;
+    --chart-2: #06B6D4;
+    --chart-3: #F59E0B;
+    --chart-4: #EC4899;
+    --chart-5: #10B981;
+    --radius: 0.75rem;
+    --sidebar: #FFFFFF;
+    --sidebar-foreground: #1F2937;
+    --sidebar-primary: #7C3AED;
+    --sidebar-primary-foreground: #FFFFFF;
+    --sidebar-accent: #F3E8FF;
+    --sidebar-accent-foreground: #6D28D9;
+    --sidebar-border: #E9E5F5;
+    --sidebar-ring: #7C3AED;
   }
+
+  :root:has(> head > meta[name="color-scheme"][content="dark"]) {
+    color-scheme: dark;
+  }
+
+  :root:has(> head > meta[name="color-scheme"][content="light"]) {
+    color-scheme: light;
+  }
+
   .dark {
-    --background: oklch(0.145 0 0);
-    --foreground: oklch(0.985 0 0);
-    --card: oklch(0.205 0 0);
-    --card-foreground: oklch(0.985 0 0);
-    --popover: oklch(0.205 0 0);
-    --popover-foreground: oklch(0.985 0 0);
-    --primary: oklch(0.922 0 0);
-    --primary-foreground: oklch(0.205 0 0);
-    --secondary: oklch(0.269 0 0);
-    --secondary-foreground: oklch(0.985 0 0);
-    --muted: oklch(0.269 0 0);
-    --muted-foreground: oklch(0.708 0 0);
-    --accent: oklch(0.269 0 0);
-    --accent-foreground: oklch(0.985 0 0);
-    --destructive: oklch(0.704 0.191 22.216);
-    --border: oklch(1 0 0 / 10%);
-    --input: oklch(1 0 0 / 15%);
-    --ring: oklch(0.556 0 0);
-    --chart-1: oklch(0.87 0 0);
-    --chart-2: oklch(0.556 0 0);
-    --chart-3: oklch(0.439 0 0);
-    --chart-4: oklch(0.371 0 0);
-    --chart-5: oklch(0.269 0 0);
-    --sidebar: oklch(0.205 0 0);
-    --sidebar-foreground: oklch(0.985 0 0);
-    --sidebar-primary: oklch(0.488 0.243 264.376);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.269 0 0);
-    --sidebar-accent-foreground: oklch(0.985 0 0);
-    --sidebar-border: oklch(1 0 0 / 10%);
-    --sidebar-ring: oklch(0.556 0 0)
+    color-scheme: dark;
+    --background: #0F0D1A;
+    --foreground: #F8F7FF;
+    --card: #181528;
+    --card-foreground: #F8F7FF;
+    --popover: #1E1A33;
+    --popover-foreground: #F8F7FF;
+    --primary: #8B5CF6;
+    --primary-foreground: #FFFFFF;
+    --secondary: #241F3D;
+    --secondary-foreground: #F8F7FF;
+    --muted: #241F3D;
+    --muted-foreground: #A19EB8;
+    --accent: #241F3D;
+    --accent-foreground: #C4B5FD;
+    --destructive: #F87171;
+    --border: rgba(167, 139, 250, 0.18);
+    --input: rgba(167, 139, 250, 0.24);
+    --ring: #8B5CF6;
+    --chart-1: #8B5CF6;
+    --chart-2: #22D3EE;
+    --chart-3: #FBBF24;
+    --chart-4: #F472B6;
+    --chart-5: #34D399;
+    --sidebar: #131122;
+    --sidebar-foreground: #F8F7FF;
+    --sidebar-primary: #8B5CF6;
+    --sidebar-primary-foreground: #FFFFFF;
+    --sidebar-accent: #241F3D;
+    --sidebar-accent-foreground: #E9D5FF;
+    --sidebar-border: rgba(167, 139, 250, 0.16);
+    --sidebar-ring: #8B5CF6;
   }
+
   * {
     @apply border-border;
   }
+
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-foreground transition-colors duration-200;
   }
+
   html {
     @apply font-sans;
   }
+}
+
+@supports not (scrollbar-color: auto) {
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--color-scrollbar-thumb);
+    border-radius: 9999px;
+  }
+  ::-webkit-scrollbar-track {
+    background: var(--color-scrollbar-track);
+  }
+}
+
+/* Soft Violet card surface lift in light mode */
+.violet-card-shadow {
+  box-shadow: 0 4px 24px -4px rgba(124, 58, 237, 0.08);
+}
+.dark .violet-card-shadow {
+  box-shadow: 0 12px 32px -8px rgba(0, 0, 0, 0.45);
 }

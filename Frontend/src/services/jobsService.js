@@ -100,7 +100,8 @@ export async function getJobsForUser(userId, forceRefresh = false) {
 
     if (!resp.ok) {
       const errBody = await resp.json().catch(() => ({}))
-      throw new Error(errBody.detail || `Backend error ${resp.status}`)
+      const detail = errBody.detail || 'Service is temporarily busy. Please retry after some time.'
+      throw new Error(detail)
     }
 
     const json = await resp.json()
@@ -111,6 +112,11 @@ export async function getJobsForUser(userId, forceRefresh = false) {
     return { jobs, fromCache, isFallback: false, lastFetchedAt, warning: json.warning }
   } catch (err) {
     console.error('Error fetching jobs from backend:', err)
+
+    const friendlyError =
+      err.message?.toLowerCase().includes('retry after')
+        ? err.message
+        : 'Service is temporarily busy. Please retry after some time.'
 
     // ── 3. Graceful fallback: read whatever is in Supabase ─────────────────
     try {
@@ -134,7 +140,7 @@ export async function getJobsForUser(userId, forceRefresh = false) {
         fromCache: true,
         isFallback: true,
         lastFetchedAt: actualLatestFetchedAt,
-        error: err.message,
+        error: friendlyError,
       }
     } catch (fallbackDbErr) {
       return {
@@ -142,7 +148,7 @@ export async function getJobsForUser(userId, forceRefresh = false) {
         fromCache: false,
         isFallback: true,
         lastFetchedAt: null,
-        error: err.message || fallbackDbErr.message,
+        error: friendlyError,
       }
     }
   }
@@ -233,20 +239,59 @@ export async function markJobAsApplied(job, userId) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Fetch saved jobs
+// Fetch saved jobs (enriched with latest application status from applications table)
 // ─────────────────────────────────────────────────────────────────────────────
 export async function getSavedJobs(userId) {
   if (!userId) return []
   try {
-    const { data, error } = await supabase
+    // 1. Fetch saved jobs from jobs table
+    const { data: savedJobs, error: jobsError } = await supabase
       .from('jobs')
       .select('*')
       .eq('user_id', userId)
       .eq('saved_status', true)
       .order('match_score', { ascending: false })
 
-    if (error) throw error
-    return data || []
+    if (jobsError) throw jobsError
+    if (!savedJobs || savedJobs.length === 0) return []
+
+    // 2. Fetch all applications for this user to enrich saved jobs with real status
+    const { data: applications, error: appError } = await supabase
+      .from('applications')
+      .select('job_id, status, apply_method, applied_at, created_at')
+      .eq('user_id', userId)
+      .order('created_at', { ascending: false })
+
+    if (appError) {
+      console.warn('Could not fetch applications for saved jobs enrichment:', appError)
+      return savedJobs
+    }
+
+    // 3. Build a map of job_id → latest application record
+    const appMap = {}
+    for (const app of (applications || [])) {
+      // Keep only the first (most recent) application per job_id
+      if (app.job_id && !appMap[app.job_id]) {
+        appMap[app.job_id] = app
+      }
+    }
+
+    // 4. Merge application status onto each saved job
+    const enrichedJobs = savedJobs.map((job) => {
+      const latestApp = appMap[job.id]
+      if (latestApp) {
+        return {
+          ...job,
+          applied_status: true,
+          application_status: latestApp.status,
+          apply_method: latestApp.apply_method,
+          applied_at: latestApp.applied_at,
+        }
+      }
+      return job
+    })
+
+    return enrichedJobs
   } catch (err) {
     console.error('getSavedJobs error:', err)
     return []
