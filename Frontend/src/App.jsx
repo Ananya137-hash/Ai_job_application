@@ -1,5 +1,6 @@
 import React from 'react'
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
+import { Analytics } from '@vercel/analytics/react'
 import { AuthProvider } from './context/AuthContext'
 import { ThemeProvider, useTheme } from './context/ThemeContext'
 import { Toaster } from 'sonner'
@@ -42,6 +43,7 @@ export default function App() {
       <BrowserRouter>
         <AuthProvider>
           <ThemedToaster />
+          <Analytics />
           <Routes>
             {/* Public Authentication Routes */}
             <Route
