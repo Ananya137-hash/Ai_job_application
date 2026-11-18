@@ -1,3 +1,4 @@
+import os
 import logging
 import asyncio
 from contextlib import asynccontextmanager
@@ -56,10 +57,17 @@ allowed_origins = [
     "http://127.0.0.1:3000",
 ]
 
+for env_var in ("FRONTEND_URL", "ALLOWED_ORIGINS"):
+    raw_origins = os.getenv(env_var, "")
+    for item in raw_origins.split(","):
+        cleaned = item.strip().rstrip("/")
+        if cleaned and cleaned not in allowed_origins:
+            allowed_origins.append(cleaned)
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=allowed_origins,
-    allow_origin_regex=r"^https?://(localhost|127\.0\.0\.1)(:\d+)?$",
+    allow_origin_regex=r"^https://([a-zA-Z0-9-]+\.)?vercel\.app$|^https?://(localhost|127\.0\.0\.1)(:\d+)?$",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -69,7 +77,7 @@ app.add_middleware(
 @app.exception_handler(Exception)
 async def global_exception_handler(request: Request, exc: Exception):
     logger.error(f"Unhandled server error: {exc}", exc_info=True)
-    origin = request.headers.get("origin") or "http://localhost:5173"
+    origin = request.headers.get("origin") or allowed_origins[0]
     return JSONResponse(
         status_code=500,
         content={"detail": f"Internal server error: {str(exc)}"},
