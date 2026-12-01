@@ -1,5 +1,5 @@
 # AppliBot AI
-
+https://applibot-job-application.vercel.app/
 **AppliBot AI** is a full-stack AI-powered job discovery, resume parsing, and automated job application tracking platform built with **React + Vite**, **FastAPI**, **Supabase**, **Google Gemini**, **Browserbase**, and **Playwright**.
 
 It helps candidates upload a resume, automatically extract a structured profile with an ATS completeness score, discover skill-matched jobs across multiple portals, and apply either manually or via a rate-limited background browser automation queue—while tracking every application status in one dashboard.
