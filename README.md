@@ -1,221 +1,241 @@
+<div align="center">
+
 # AppliBot AI
-https://applibot-job-application.vercel.app/
-**AppliBot AI** is a full-stack AI-powered job discovery, resume parsing, and automated job application tracking platform built with **React + Vite**, **FastAPI**, **Supabase**, **Google Gemini**, **Browserbase**, and **Playwright**.
 
-It helps candidates upload a resume, automatically extract a structured profile with an ATS completeness score, discover skill-matched jobs across multiple portals, and apply either manually or via a rate-limited background browser automation queue—while tracking every application status in one dashboard.
+### Discover jobs. Understand your profile. Track every application.
 
----
+An AI-powered job discovery and application tracking platform that turns a resume into a structured candidate profile, finds relevant opportunities, and helps manage manual or automated applications from one dashboard.
 
-## Table of Contents
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-Open%20AppliBot-rose?style=for-the-badge)](https://applibot-job-application.vercel.app/)
+![React](https://img.shields.io/badge/Frontend-React%2019-61DAFB?style=flat&logo=react&logoColor=black)
+![FastAPI](https://img.shields.io/badge/Backend-FastAPI-009688?style=flat&logo=fastapi&logoColor=white)
+![Supabase](https://img.shields.io/badge/Database-Supabase-3FCF8E?style=flat&logo=supabase&logoColor=white)
+![Python](https://img.shields.io/badge/Python-3.12+-3776AB?style=flat&logo=python&logoColor=white)
 
-- [Features Implemented](#features-implemented)
-- [Architecture Overview](#architecture-overview)
-- [Tech Stack](#tech-stack)
-- [Project Structure](#project-structure)
-- [API Endpoints](#api-endpoints)
-- [Environment Variables](#environment-variables)
-- [Local Setup & Running](#local-setup--running)
-- [Database Setup](#database-setup)
-- [Running Tests & CI](#running-tests--ci)
-- [Docker Deployment](#docker-deployment)
+</div>
 
 ---
 
-## Features Implemented
+## Overview
 
-### 1. Authentication & Onboarding
-- **Email/Password & Google OAuth** powered by Supabase Auth (`/signin`, `/signup`, `/auth/callback`), including Google account switching in Profile Settings.
-- **Auto-Provisioned Profiles & Onboarding Gate**: Automatically creates a `public.profiles` record on first login and prompts new users with `OnboardingModal` to upload a resume before entering the dashboard.
+**AppliBot AI** is a full-stack application built with **React + Vite**, **FastAPI**, and **Supabase**. It uses **Google Gemini** to extract structured information from uploaded resumes and **Playwright** (with optional **Browserbase** cloud sessions) to support browser-based job applications.
 
-### 2. AI Resume Parsing & Profile Scoring
-- **PDF & DOCX Upload** (up to 10 MB) stored in the Supabase Storage `resumes` bucket with signed preview/download URLs (`POST /api/resume/upload`).
-- **Text Extraction**: Uses **PyMuPDF** (`pymupdf`) for `.pdf` and **python-docx** for `.docx`/`.doc` files.
-- **Structured Extraction via Google Gemini**: Uses the `google-genai` SDK (`GEMINI_MODEL`, defaulting to `gemini-3.8-flash` with fallbacks `gemini-3.5-flash-lite` and `gemini-flash-latest`) to extract contact details, headline, summary, skills, work experience, education, projects, certifications, and up to 5 target `job_categories`. Includes a deterministic regex heuristic parser fallback (`_heuristic_resume_parser`) if LLM calls fail.
-- **Multi-Resume Management**: Upload multiple resumes, switch the primary resume (`POST /api/resume/set-primary`), and delete resumes with automatic primary promotion (`DELETE /api/resume/{resume_id}`).
-- **0–100 Profile Completeness Score**: Evaluates 7 weighted criteria consistently across backend and frontend:
-  - Contact Information (20 pts)
-  - Primary Resume (20 pts)
-  - Core Technical Skills (15 pts)
-  - Headline & Summary (15 pts)
-  - Work Experience (15 pts)
-  - Education (10 pts)
-  - Projects, Certifications, or Social Links (5 pts)
+Candidates can:
 
-### 3. Multi-Platform Job Discovery & Smart Caching
-- **Job Sources**:
-  - **RapidAPI (`jobs-search-api.p.rapidapi.com`)** querying **Indeed**, **Naukri**, and **Glassdoor** based on the candidate's target roles, skills, and location preferences.
-  - **Greenhouse Public Boards API** (`boards-api.greenhouse.io`) querying direct tech openings (e.g., GitLab, Canonical, Elastic, Docker, Stripe).
-- **Skill Match Scoring**: Computes a keyword-overlap `match_score` (60–99) comparing each job title, description, and required skills against the candidate's skills list.
-- **6-Hour Cache & 24-Hour Retention**: Serves cached rows from Supabase `jobs` if fetched within 6 hours, purges records older than 24 hours, and refreshes automatically via a native FastAPI lifespan background loop (`periodic_job_fetch_loop`) running every **5.5 hours**.
-- **Filtering & Organization**: Filter by search query, platform (`Greenhouse`, `Indeed`, `Naukri`, `Glassdoor`), job type, and experience level; sort by match score, salary, company, or newest; bookmark to **Saved Jobs** or view **Applied Jobs**.
+- Upload one or more resumes and generate a structured profile.
+- Review a profile completeness score and manage their candidate information.
+- Discover jobs from Indeed, Naukri, Glassdoor, and selected Greenhouse boards.
+- Compare opportunities using a skill-based match score.
+- Save jobs and track manual or AI-assisted applications.
+- Monitor application progress and resolve missing information when required.
 
-### 4. Dual Apply Workflow & Browser Automation
-Clicking **Apply Now** opens `DualApplyModal`, giving the candidate two paths:
-- **Manual Apply**: Opens the external job URL in a new tab and tracks confirmation (`POST /api/applications/manual` or `PATCH /api/jobs/{job_id}/apply`).
-- **AI Auto-Apply** (`POST /api/applications/queue`): Runs asynchronously via FastAPI `BackgroundTasks`:
-  - **Rate Limiting**: Capped at **3 AI auto-applications per hour** per user (`HOURLY_AUTO_APPLY_LIMIT = 3`) in a sliding 1-hour window.
-  - **Concurrency Control**: `ConcurrencyManager` enforces **1 active browser task per user** and a global server-wide semaphore (`MAX_CONCURRENT_BROWSERS`, default `3`).
-  - **Pre-Apply Form Scanner & Missing Info Flow**: `form_scanner.py` identifies required fields, caches detected schemas in `platform_schemas`, and compares them against the user's profile and primary resume.
-    - If required fields are missing, status becomes `missing_info` and execution pauses; the user can fill them in `MissingFieldsModal` (`POST /api/applications/{application_id}/complete-missing`), saving them to `profiles` and immediately resuming submission.
-    - If a posting hits a login wall, anti-bot block, or native Naukri/Indeed portal gate, it is marked `needs_review` with a prompt to apply manually.
-  - **Cloud + Local Stealth Browser Execution**: Connects to **Browserbase** over Playwright CDP (`connect_over_cdp`) when configured and within quota, or falls back to a local stealth headless **Playwright Chromium** context (`create_stealth_browser_context`).
-  - **ATS Adapters**: Includes a dedicated `greenhouse_adapter.py` and a `generic_adapter.py` with external apply-button traversal (`resolve_application_page`), field filling, resume attachment, and submission verification.
-- **Live Status Tracking**: `ApplicationStatusPage` polls every 10 seconds and displays lifecycle badges (`in_queue`, `scanning`, `missing_info`, `filling`, `applied`, `needs_review`, `failed`), Browserbase session links, and retry/resume actions.
+> **Automation note:** Job portals may require sign-in, additional verification, or manual steps. AppliBot detects supported blockers and can mark an application for review rather than treating every attempt as a successful submission.
 
-### 5. Dashboard, Theme & Account Security
-- **Dashboard Overview (`HomePage`)**: Welcome banner, application status distribution donut chart (`Recharts`), weekly calendar strip, platform filter selector, profile completeness card, and recent activity feed.
-- **Light / Dark / System Theme**: Persisted via `ThemeContext`.
-- **OTP-Verified Account Deletion**: `ProfileSettingsPage` & `DeleteAccountModal` send a 6-digit confirmation code with a 10-minute expiry (`email_service.py` via SMTP or console dev-mode fallback) before deleting the user's applications, resumes, profile, and Supabase Auth record.
-- **Billing & Plan Page**: Displays the current **Free Forever Tier** (`MVP Free Access`) and the 3/hour AI auto-apply safety cap (static MVP credit display; no payment gateway is integrated).
+## Key Features
 
----
+<details open>
+<summary><strong>Resume parsing and profile scoring</strong></summary>
 
-## Architecture Overview
+- PDF and DOCX resume upload to Supabase Storage.
+- Text extraction with PyMuPDF and `python-docx`.
+- Structured resume information extracted with Google Gemini.
+- Regex-based fallback parser when AI extraction is unavailable.
+- Multiple-resume management, including primary resume selection.
+- A 0–100 profile completeness score based on contact details, resume, skills, summary, experience, education, and projects/certifications/social links.
 
-![Pipeline Architecture](docs/pipeline_architecture.png)
+</details>
 
-1. **Frontend (React + Vite)** communicates with **Supabase** (Auth + direct table reads/RLS) and the **FastAPI Backend** (AI resume parsing, job search aggregation, auto-apply queue, and account deletion).
-2. **FastAPI Backend** orchestrates:
-   - Resume extraction (`PyMuPDF` / `python-docx`) + **Google Gemini** structured JSON extraction.
-   - Job discovery via **RapidAPI** + **Greenhouse** boards, persisted to Supabase `jobs` with a 5.5-hour background refresh loop.
-   - Background application workflows via `BackgroundTasks` + `ConcurrencyManager` + **Browserbase / Playwright**.
+<details open>
+<summary><strong>Job discovery and matching</strong></summary>
 
----
+- Job search through RapidAPI sources for Indeed, Naukri, and Glassdoor.
+- Direct job discovery from selected public Greenhouse boards.
+- Skill-based keyword match scoring.
+- Filters for platform, job type, experience level, and search terms.
+- Sorting by match score, salary, company, or recency.
+- Saved Jobs and Applied Jobs views.
+- Supabase-backed job caching: 6-hour freshness window and 24-hour retention, with a periodic refresh loop.
+
+</details>
+
+<details open>
+<summary><strong>Manual and AI-assisted applications</strong></summary>
+
+- **Manual Apply:** open the original job listing and record the application.
+- **AI Auto-Apply:** queue a background browser workflow.
+- Pre-application form scanning to identify required fields.
+- Missing profile information pauses the workflow until the candidate completes it.
+- Greenhouse-specific and generic ATS adapters.
+- Browser execution through Browserbase when configured, with a local Playwright Chromium fallback.
+- Login walls, anti-bot restrictions, and unsupported portal flows can be flagged for manual review.
+- Application status tracking, retry/resume actions, and Browserbase session links.
+
+**Safety limits:** up to 3 AI auto-applications per user per hour, one active browser task per user, and a configurable global browser concurrency limit (default: 3).
+
+</details>
+
+<details>
+<summary><strong>Dashboard, authentication, and account settings</strong></summary>
+
+- Supabase email/password authentication and optional Google OAuth.
+- Guided onboarding for new users.
+- Dashboard with application status overview, recent activity, and profile completeness.
+- Light, dark, and system theme options.
+- OTP-verified account deletion.
+- Free MVP plan display. No payment gateway is currently integrated.
+
+</details>
+
+## How It Works
+
+```mermaid
+flowchart TD
+    A[Candidate signs in] --> B[Uploads resume]
+    B --> C[Text extraction]
+    C --> D[Gemini profile parsing]
+    D --> E[Profile and completeness score]
+    E --> F[Search matched jobs]
+    F --> G{Choose application method}
+    G -->|Manual| H[Open job portal]
+    G -->|AI-assisted| I[Queue background task]
+    I --> J[Scan application form]
+    J --> K{Required information available?}
+    K -->|No| L[Request missing information]
+    L --> J
+    K -->|Yes| M[Fill supported form]
+    M --> N{Submission verified?}
+    N -->|Yes| O[Update application status]
+    N -->|Needs user action| P[Mark for manual review]
+    H --> O
+    P --> O
+```
+
+## Architecture
+
+```mermaid
+flowchart LR
+    U[React + Vite Frontend]
+    API[FastAPI Backend]
+    DB[(Supabase PostgreSQL)]
+    AUTH[Supabase Auth & Storage]
+    AI[Google Gemini]
+    JOBS[RapidAPI + Greenhouse]
+    BROWSER[Playwright]
+    CLOUD[Browserbase]
+
+    U <--> API
+    U <--> DB
+    U <--> AUTH
+    API <--> DB
+    API <--> AUTH
+    API --> AI
+    API --> JOBS
+    API --> BROWSER
+    BROWSER -. optional cloud session .-> CLOUD
+```
+
+### Main responsibilities
+
+| Component | Responsibility |
+|---|---|
+| React + Vite | User interface, dashboard, job browsing, profile and application views |
+| FastAPI | Resume processing, job aggregation, application workflows, and account operations |
+| Supabase | PostgreSQL database, authentication, and resume storage |
+| Google Gemini | Structured information extraction from resumes |
+| RapidAPI + Greenhouse | Job listing sources |
+| Playwright + Browserbase | Browser automation using local Chromium or an optional cloud browser |
 
 ## Tech Stack
 
-| Layer | Technologies |
-| :--- | :--- |
-| **Frontend** | React 19, Vite 8, React Router v7, Tailwind CSS v4, shadcn/ui, Base UI, Lucide React, Hugeicons, Recharts, Sonner, `@supabase/supabase-js` |
-| **Backend** | Python 3.12, FastAPI, Uvicorn, Pydantic v2, `httpx`, `python-dotenv` |
-| **AI & Parsing** | Google GenAI (`google-genai`), PyMuPDF (`pymupdf`), `python-docx` |
-| **Automation** | Browserbase Python SDK, Playwright (Chromium) |
-| **Database, Auth & Storage** | Supabase (PostgreSQL, Supabase Auth, Supabase Storage) |
-| **Testing & CI/CD** | Pytest, ESLint, GitHub Actions, Docker (Backend), Vercel (Frontend) |
-
----
+| Area | Technologies |
+|---|---|
+| Frontend | React 19, Vite 8, React Router v7, Tailwind CSS v4, shadcn/ui, Base UI |
+| UI and charts | Lucide React, Hugeicons, Recharts, Sonner |
+| Backend | Python 3.12, FastAPI, Uvicorn, Pydantic v2, HTTPX |
+| AI and document parsing | Google GenAI, PyMuPDF, `python-docx` |
+| Browser automation | Playwright, Browserbase |
+| Database and authentication | Supabase, PostgreSQL, Supabase Auth, Supabase Storage |
+| Testing and deployment | Pytest, ESLint, GitHub Actions, Docker, Vercel |
 
 ## Project Structure
 
 ```text
 AI_job_application/
-├── .github/workflows/ci.yml              # CI pipeline (Frontend build/lint & Backend pytest)
+├── .github/workflows/       # GitHub Actions CI
 ├── Backend/
 │   ├── app/
-│   │   ├── main.py                       # FastAPI app, CORS, lifespan periodic scheduler, health routes
-│   │   ├── database.py                   # Supabase service-role client
-│   │   ├── routers/
-│   │   │   ├── applications.py           # Auto-apply queue, rate-limit, missing-info, manual apply, status
-│   │   │   ├── jobs.py                   # Job search, cached reads, save/apply toggles
-│   │   │   ├── profile.py                # Profile CRUD, score recalculation, OTP account deletion
-│   │   │   └── resume.py                 # Resume upload, AI parsing, list, set-primary, delete
+│   │   ├── main.py          # FastAPI application and lifespan scheduler
+│   │   ├── routers/         # Resume, profile, jobs, applications APIs
 │   │   └── services/
-│   │       ├── ai_extractor.py           # Google Gemini extraction, heuristic fallback, profile score
-│   │       ├── extractor.py              # PDF (PyMuPDF) & DOCX (python-docx) text extraction
-│   │       ├── job_search.py             # RapidAPI + Greenhouse fetcher, normalizer, 6h/24h cache
-│   │       ├── periodic_scheduler.py     # 5.5-hour background sync & stale job purge loop
-│   │       ├── auto_apply_service.py     # Field detection, profile comparison, Playwright submission
-│   │       ├── concurrency.py            # Per-user lock & global browser concurrency semaphore
-│   │       ├── platform_detector.py      # ATS/job board URL & hint classification
-│   │       ├── email_service.py          # SMTP / dev-mode OTP email delivery for account deletion
-│   │       └── automation/
-│   │           ├── browserbase_client.py # Browserbase cloud sessions & local stealth Chromium fallback
-│   │           ├── form_scanner.py       # DOM & baseline field scanning + profile comparison
-│   │           └── adapters/
-│   │               ├── greenhouse_adapter.py # Greenhouse form filler & submitter
-│   │               └── generic_adapter.py    # Navigation resolver, login-wall detection & generic filler
-│   ├── migrations/
-│   │   └── 01_add_automation_fields.sql  # SQL migration for automation columns & platform_schemas table
-│   ├── tests/                            # Pytest unit tests
-│   ├── Dockerfile                        # Python 3.12 + Chromium image (single Uvicorn worker)
+│   │       ├── automation/  # Form scanner, browser client, ATS adapters
+│   │       ├── ai_extractor.py
+│   │       ├── extractor.py
+│   │       ├── job_search.py
+│   │       ├── auto_apply_service.py
+│   │       └── concurrency.py
+│   ├── migrations/          # Database migrations
+│   ├── tests/               # Backend unit and integration tests
+│   ├── Dockerfile
 │   └── requirements.txt
 ├── Frontend/
-│   ├── public/                           # Platform logos & landing animation assets
 │   ├── src/
-│   │   ├── App.jsx                       # Router & protected/public routes
-│   │   ├── supabaseClient.js             # Supabase browser client
-│   │   ├── context/                      # AuthContext & ThemeContext
-│   │   ├── middleware/                   # ProtectedRoute & PublicOnlyRoute
-│   │   ├── services/                     # jobsService.js & accountService.js
-│   │   ├── lib/                          # platforms.js, profileCompleteness.js, manualApplyTracker.js
-│   │   ├── components/                   # Dashboard, jobs, layout, onboarding, and shadcn/ui components
-│   │   └── pages/
-│   │       ├── LandingPage.jsx
-│   │       ├── SignIn.jsx / SignUp.jsx / AuthCallback.jsx
-│   │       └── dashboard/                # HomePage, ProfilePage, JobsPage, ResumePage,
-│   │                                     # ApplicationStatusPage, SavedJobsPage, AppliedJobsPage,
-│   │                                     # BillingCreditsPage, ProfileSettingsPage
+│   │   ├── components/
+│   │   ├── context/
+│   │   ├── middleware/
+│   │   ├── pages/
+│   │   ├── services/
+│   │   └── lib/
 │   ├── package.json
-│   └── vercel.json                       # SPA rewrite config for Vercel
-└── docs/                                 # Architecture notes, design specs, and visual assets
+│   └── vercel.json
+└── docs/                    # Architecture notes and project assets
 ```
 
----
+## Getting Started
 
-## API Endpoints
+### Prerequisites
 
-Interactive Swagger docs are available at `/docs` and ReDoc at `/redoc` when the backend is running.
+- Python 3.12+
+- Node.js 22+ and npm
+- A Supabase project
+- API key for Google Gemini
+- RapidAPI key for job discovery
+- Browserbase credentials (optional; local Playwright Chromium is used as a fallback)
 
-| Group | Method & Path | Description |
-| :--- | :--- | :--- |
-| **Health** | `GET /` | Root status check (`status`, `app`, `version`, `docs`) |
-| | `GET /api/health` | Health & Supabase connectivity check |
-| **Resume** | `POST /api/resume/upload` | Upload PDF/DOCX, store in Supabase, parse with Gemini AI, and upsert profile |
-| | `GET /api/resume/list/{user_id}` | List user resumes with signed download URLs |
-| | `POST /api/resume/set-primary` | Mark a resume as primary and update `profiles.primary_resume_id` |
-| | `DELETE /api/resume/{resume_id}?user_id=...` | Delete resume from storage & DB and promote next recent resume |
-| **Profile** | `GET /api/profile/{user_id}` | Fetch candidate profile |
-| | `PUT /api/profile/{user_id}` | Update profile fields and recalculate `profile_score` |
-| | `POST /api/profile/account/send-delete-otp` | Send 6-digit account deletion OTP to registered email |
-| | `POST /api/profile/account/delete-account` | Verify OTP and permanently delete user data & Auth account |
-| **Jobs** | `POST /api/jobs/search` | Fetch/refresh jobs via RapidAPI + Greenhouse (6h cache / 24h retention) |
-| | `GET /api/jobs` | Return cached jobs for the authenticated user |
-| | `PATCH /api/jobs/{job_id}/save` | Toggle `saved_status` on a job |
-| | `PATCH /api/jobs/{job_id}/apply` | Mark job as applied and record a manual application |
-| **Applications** | `GET /api/applications/rate-limit` | Check remaining hourly AI auto-apply quota (`3/hour`) |
-| | `POST /api/applications/queue` | Validate profile/form and queue background AI auto-apply |
-| | `POST /api/applications/manual` | Record a manual job application |
-| | `GET /api/applications` | List user applications joined with job details |
-| | `GET /api/applications/missing-info` | List applications paused for missing profile fields |
-| | `POST /api/applications/{application_id}/resume` | Resume a paused/failed application in the background |
-| | `POST /api/applications/{application_id}/complete-missing` | Save missing fields to `profiles` and resume background submission |
-| | `PATCH /api/applications/{application_id}/status` | Manually update application status and notes |
+### 1. Configure the backend
 
----
-
-## Environment Variables
-
-### Backend (`Backend/.env`)
+Create `Backend/.env`:
 
 ```env
-# Supabase (Required)
+# Supabase
 SUPABASE_URL=https://your-project.supabase.co
 SUPABASE_SERVICE_ROLE_KEY=your-supabase-service-role-key
 
-# Google Gemini AI (Required for AI resume parsing; falls back to regex heuristic parser if unavailable)
+# Google Gemini
 GEMINI_API_KEY=your-gemini-api-key
 GEMINI_MODEL=gemini-3.8-flash
 
-# Job Search (Required for RapidAPI job discovery)
+# Job discovery
 RAPIDAPI_JOB_SEARCH_KEY=your-rapidapi-key
 
-# Browser Automation (Optional - falls back to local stealth Playwright Chromium if omitted)
+# Optional browser automation
 BROWSERBASE_API_KEY=your-browserbase-api-key
 BROWSERBASE_PROJECT_ID=your-browserbase-project-id
 MAX_CONCURRENT_BROWSERS=3
 
-# CORS (Optional - comma-separated additional allowed origins)
+# Frontend origin / CORS
 FRONTEND_URL=http://localhost:5173
 ALLOWED_ORIGINS=http://localhost:5173
 
-# SMTP Email for Account Deletion OTP (Optional - logs OTP in dev mode if omitted)
+# Optional email delivery for account-deletion OTP
 SMTP_HOST=smtp.gmail.com
 SMTP_PORT=465
 SMTP_USER=your-email@gmail.com
 SMTP_PASSWORD=your-app-password
 ```
 
-### Frontend (`Frontend/.env`)
+### 2. Configure the frontend
+
+Create `Frontend/.env`:
 
 ```env
 VITE_SUPABASE_URL=https://your-project.supabase.co
@@ -223,39 +243,44 @@ VITE_SUPABASE_ANON_KEY=your-supabase-anon-key
 VITE_BACKEND_URL=http://localhost:8000
 ```
 
----
+### 3. Set up Supabase
 
-## Local Setup & Running
+In your Supabase project:
 
-### Prerequisites
-- **Python 3.12+**
-- **Node.js 22+** and **npm**
-- A **Supabase** project with:
-  - Email/Password and (optionally) Google OAuth enabled in **Authentication → Providers**
-  - A Storage bucket named `resumes`
-  - Tables: `profiles`, `resumes`, `jobs`, `applications`, and `platform_schemas`
+1. Enable Email/Password authentication and optionally Google OAuth.
+2. Create a Storage bucket named `resumes`.
+3. Create the required tables: `profiles`, `resumes`, `jobs`, and `applications`.
+4. Apply `Backend/migrations/01_add_automation_fields.sql` to an existing base schema to add automation-related application fields and the `platform_schemas` table.
 
-### 1. Start the Backend
+Keep service-role credentials on the backend only. Do not commit `.env` files or secret keys.
+
+### 4. Run the backend
 
 ```bash
 cd Backend
+
 python -m venv venv
 
-# Windows (PowerShell):
+# Windows PowerShell
 .\venv\Scripts\Activate.ps1
-# macOS / Linux:
+
+# macOS / Linux
 # source venv/bin/activate
 
 pip install -r requirements.txt
 playwright install chromium
 
-# Start FastAPI server on http://localhost:8000
 uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
 ```
 
-> **Note:** Run with a single worker (`--workers 1` in production) so the lifespan `periodic_job_fetch_loop()` background task executes only once.
+Backend API documentation is available at:
 
-### 2. Start the Frontend
+- Swagger UI: `http://localhost:8000/docs`
+- ReDoc: `http://localhost:8000/redoc`
+
+### 5. Run the frontend
+
+Open another terminal:
 
 ```bash
 cd Frontend
@@ -263,35 +288,22 @@ npm install
 npm run dev
 ```
 
-The frontend dev server runs at `http://localhost:5173`.
+Frontend runs at `http://localhost:5173`.
 
----
+> **Deployment note:** Run the backend with a single Uvicorn worker when using the in-process periodic job refresh loop, so the scheduler is not started independently by multiple workers.
 
-## Database Setup
+## Testing
 
-If you have an existing base schema (`profiles`, `resumes`, `jobs`, `applications`), apply the automation migration in `Backend/migrations/01_add_automation_fields.sql` via the Supabase SQL Editor. It adds:
-- Automation columns on `public.applications`: `browserbase_session_id`, `platform`, `missing_fields`, `field_mapping_used`, `error_message`
-- Updated `apply_method` and `status` check constraints (`in_queue`, `scanning`, `missing_info`, `filling`, `applied`, `needs_review`, `failed`, etc.)
-- The `public.platform_schemas` table with Row-Level Security (RLS) policies for caching detected ATS form structures.
-
----
-
-## Running Tests & CI
-
-### Backend Unit Tests
+### Backend
 
 ```bash
 cd Backend
 pytest tests/
 ```
 
-Unit tests cover:
-- `tests/test_form_scanner.py` — Profile field comparison, login-wall/native portal flagging, and `calculate_profile_score`
-- `tests/test_navigation_resolver.py` — Login-wall domain detection and apply button selectors
-- `tests/test_rate_limiter.py` — Hourly auto-apply limit constant (`3`) and stealth context helper
-- `tests/test_profile_settings.py` — Account deletion OTP endpoints (integration tests against configured Supabase Auth)
+The test suite includes coverage for form scanning, application-page navigation, rate limiting, and profile/account settings.
 
-### Frontend Lint & Production Build
+### Frontend
 
 ```bash
 cd Frontend
@@ -299,13 +311,12 @@ npm run lint
 npm run build
 ```
 
-GitHub Actions (`.github/workflows/ci.yml`) automatically runs the Frontend lint/build and Backend `pytest tests/` on pushes and pull requests to `main`.
+GitHub Actions runs frontend lint/build checks and backend tests on pushes and pull requests to `main`.
 
----
+## Deployment
 
-## Docker Deployment
-
-### Backend (`Backend/Dockerfile`)
+<details>
+<summary><strong>Backend — Docker</strong></summary>
 
 ```bash
 cd Backend
@@ -313,8 +324,42 @@ docker build -t applibot-backend .
 docker run -p 8000:8000 --env-file .env applibot-backend
 ```
 
-The container installs `gcc`, `libxml2-dev`, `libxslt1-dev`, Python dependencies, and Playwright's Chromium binary with OS dependencies, then launches `uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000} --workers 1`.
+The Docker image includes the Python application and Playwright Chromium dependencies. The container starts Uvicorn with one worker.
 
-### Frontend (Vercel)
+</details>
 
-`Frontend/vercel.json` is preconfigured with SPA rewrites (`/(.*) -> /index.html`). Set `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, and `VITE_BACKEND_URL` in your Vercel project settings and deploy the `Frontend` directory.
+<details>
+<summary><strong>Frontend — Vercel</strong></summary>
+
+Deploy the `Frontend` directory to Vercel. Configure these environment variables in the Vercel project settings:
+
+- `VITE_SUPABASE_URL`
+- `VITE_SUPABASE_ANON_KEY`
+- `VITE_BACKEND_URL`
+
+The included `Frontend/vercel.json` provides SPA route rewrites.
+
+</details>
+
+## API Reference
+
+The backend exposes REST endpoints for:
+
+- Health checks
+- Resume upload and management
+- Candidate profile management
+- Job search, saving, and manual application tracking
+- Application queueing, status tracking, missing-information completion, and retries
+- OTP-based account deletion
+
+For the complete interactive endpoint schema, run the backend and open **`/docs`** (Swagger UI).
+
+---
+
+<div align="center">
+
+**AppliBot AI** · Built to make the job search workflow more organized and less repetitive.
+
+[Live Demo](https://applibot-job-application.vercel.app/)
+
+</div>
