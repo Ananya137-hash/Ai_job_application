@@ -10,4 +10,4 @@ google-genai==2.25.0
 httpx==0.28.1
 browserbase==1.20.0
 playwright==1.63.0
-pytest==9.1.1
+pytest==9.2.0
